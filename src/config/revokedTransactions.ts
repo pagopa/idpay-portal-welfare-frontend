@@ -1,8 +1,8 @@
 import { isDecoderInitiative } from '../pages/initiativeRefundsMerchants/model/refundChecks';
-import config from './expiredTransactions.json';
+import config from './revokedTransactions.json';
 
-export const expiredTransactionsTemplate = config.templates;
+export const revokedTransactionsTemplate = config.templates;
 
-export const isExpiredTransactionsEnabled = (initiativeId?: string, initiativeName?: string) =>
+export const isRevokedTransactionsEnabled = (initiativeId?: string, initiativeName?: string) =>
   (config.enabledInitiativeIds as Array<string>).includes(initiativeId ?? '') ||
   isDecoderInitiative(initiativeName ?? '');

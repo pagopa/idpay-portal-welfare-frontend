@@ -36,7 +36,7 @@ import { getInitativeSummary } from '../../services/intitativeService';
 import { parseJwt } from '../../utils/jwt-utils';
 import { JWTUser } from '../../model/JwtUser';
 import { useAlert } from '../../hooks/useAlert';
-import { isExpiredTransactionsEnabled } from '../../config/expiredTransactions';
+import { isRevokedTransactionsEnabled } from '../../config/revokedTransactions';
 import SidenavItem from './SidenavItem';
 
 interface MatchParams {
@@ -72,7 +72,7 @@ export default function SideMenu() {
       ROUTES.INITIATIVE_USERS,
       ROUTES.INITIATIVE_REFUNDS,
       ROUTES.INITIATIVE_REFUNDS_TRANSACTIONS,
-      ROUTES.INITIATIVE_EXPIRED_TRANSACTIONS,
+      ROUTES.INITIATIVE_REVOKED_TRANSACTIONS,
       ROUTES.INITIATIVE_EXPORT_REPORT,
       ROUTES.INITIATIVE_EXPORT_REPORT_USERS,
       ROUTES.INITIATIVE_REFUNDS_OUTCOME,
@@ -311,16 +311,16 @@ export default function SideMenu() {
                     level={2}
                     data-testid="exportReportUsers-click-test"
                   />
-                  {isExpiredTransactionsEnabled(item.initiativeId, item.initiativeName) && (
+                  {isRevokedTransactionsEnabled(item.initiativeId, item.initiativeName) && (
                     <SidenavItem
-                      title={t('pages.initiativeExpiredTransactions.title')}
+                      title={t('pages.initiativeRevokedTransactions.title')}
                       handleClick={() => onExit(() => history.replace(
-                        `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`
+                        `${BASE_ROUTE}/transazioni-revocate/${item.initiativeId}`
                       ))}
-                      isSelected={pathname === `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`}
+                      isSelected={pathname === `${BASE_ROUTE}/transazioni-revocate/${item.initiativeId}`}
                       icon={ReportIcon}
                       level={2}
-                      data-testid="expiredTransactions-click-test"
+                      data-testid="revokedTransactions-click-test"
                     />
                   )}
                 </List>

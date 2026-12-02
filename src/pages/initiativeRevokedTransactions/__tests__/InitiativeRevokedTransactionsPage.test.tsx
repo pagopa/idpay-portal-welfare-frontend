@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route } from 'react-router-dom';
-import InitiativeExpiredTransactionsPage from '../InitiativeExpiredTransactionsPage';
+import InitiativeRevokedTransactionsPage from '../InitiativeRevokedTransactionsPage';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -34,16 +34,16 @@ jest.mock('../../components/BreadcrumbsBox', () => ({
 
 const renderPage = (search = '') =>
   render(
-    <MemoryRouter initialEntries={[`/portale-enti/transazioni-decadute/decoder${search}`]}>
-      <Route path="/portale-enti/transazioni-decadute/:id">
-        <InitiativeExpiredTransactionsPage />
+    <MemoryRouter initialEntries={[`/portale-enti/transazioni-revocate/decoder${search}`]}>
+      <Route path="/portale-enti/transazioni-revocate/:id">
+        <InitiativeRevokedTransactionsPage />
       </Route>
     </MemoryRouter>
   );
 
-describe('Expired transactions static page', () => {
+describe('Revoked transactions static page', () => {
   beforeEach(() => {
-    URL.createObjectURL = jest.fn(() => 'blob:expired-transactions-template');
+    URL.createObjectURL = jest.fn(() => 'blob:revoked-transactions-template');
     URL.revokeObjectURL = jest.fn();
   });
 
@@ -62,15 +62,15 @@ describe('Expired transactions static page', () => {
     expect(example).toHaveLength(headers.length);
     expect(example[2]).toBeTruthy();
     unmount();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:expired-transactions-template');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:revoked-transactions-template');
   });
 
   test('offers the CSV template and keeps history empty after selecting or dropping a file', () => {
     renderPage();
     const downloadLink = screen.getByRole('link', { name: 'Scarica il file di esempio' });
-    expect(downloadLink).toHaveAttribute('href', 'blob:expired-transactions-template');
-    expect(downloadLink).toHaveAttribute('download', 'Decadute_template.csv');
-    const input = screen.getByLabelText('Seleziona elenco transazioni decadute');
+    expect(downloadLink).toHaveAttribute('href', 'blob:revoked-transactions-template');
+    expect(downloadLink).toHaveAttribute('download', 'Revocate_template.csv');
+    const input = screen.getByLabelText('Seleziona elenco transazioni revocate');
     const file = new File(['CodiceVoucher;IdTransazione;IdEsercente'], 'transazioni.csv');
     fireEvent.change(input, { target: { files: [file] } });
     fireEvent.drop(input.closest('label') as HTMLLabelElement, {
@@ -80,7 +80,7 @@ describe('Expired transactions static page', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('transazioni.csv')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Non sono ancora state segnalate delle transazioni decadute.')
+      screen.getByText('Non sono ancora state segnalate delle transazioni revocate.')
     ).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('Expired transactions static page', () => {
   test('shows the static history preview', () => {
     renderPage('?preview=history');
     expect(screen.getByRole('table', { name: 'Storico caricamenti' })).toHaveTextContent(
-      'Decadute_3001.csv'
+      'Revocate_3001.csv'
     );
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });

@@ -1,6 +1,6 @@
-import { isExpiredTransactionsEnabled } from '../expiredTransactions';
+import { isRevokedTransactionsEnabled } from '../revokedTransactions';
 
-describe('expired transactions initiative matching', () => {
+describe('revoked transactions initiative matching', () => {
   test.each([
     'Bonus Decoder',
     'Bonus Decoder Test Open',
@@ -8,13 +8,13 @@ describe('expired transactions initiative matching', () => {
     'Bonus Decoder Future Initiative',
     '  BONUS   decoder 2027  ',
   ])('enables %s', (name) => {
-    expect(isExpiredTransactionsEnabled(undefined, name)).toBe(true);
+    expect(isRevokedTransactionsEnabled(undefined, name)).toBe(true);
   });
 
   test.each([undefined, '', 'Bonus Elettrodomestici', 'Bonus DecoderExtra', 'Other Bonus Decoder'])(
     'does not enable %s',
     (name) => {
-      expect(isExpiredTransactionsEnabled(undefined, name)).toBe(false);
+      expect(isRevokedTransactionsEnabled(undefined, name)).toBe(false);
     }
   );
 });

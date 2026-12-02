@@ -20,16 +20,16 @@ import { Redirect, useLocation, useParams } from 'react-router-dom';
 import { TitleBox } from '@pagopa/selfcare-common-frontend/lib';
 import { useAppSelector } from '../../redux/hooks';
 import { initiativeSummarySelector } from '../../redux/slices/initiativeSummarySlice';
-import { expiredTransactionsTemplate, isExpiredTransactionsEnabled } from '../../config/expiredTransactions';
+import { revokedTransactionsTemplate, isRevokedTransactionsEnabled } from '../../config/revokedTransactions';
 import ROUTES from '../../routes';
 import LoadingFile from '../../components/LoadingFile/LoadingFile';
 import { initiativePagesBreadcrumbsContainerStyle } from '../../helpers';
 import BreadcrumbsBox from '../components/BreadcrumbsBox';
 
-export default function InitiativeExpiredTransactionsPage() {
+export default function InitiativeRevokedTransactionsPage() {
   const [templateUrl, setTemplateUrl] = useState<string>();
   useEffect(() => {
-    const { headers, fields } = expiredTransactionsTemplate.formats.csv;
+    const { headers, fields } = revokedTransactionsTemplate.formats.csv;
     const csv = [headers, fields].map((row) => row.join(';')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     setTemplateUrl(url);
@@ -44,9 +44,9 @@ export default function InitiativeExpiredTransactionsPage() {
   const [dragging, setDragging] = useState(false);
 
   const historyRows =
-    preview === 'history' ? [{ name: 'Decadute_3001.csv', date: '30/01/2026, 11:11' }] : [];
+    preview === 'history' ? [{ name: 'Revocate_3001.csv', date: '30/01/2026, 11:11' }] : [];
 
-  if (initiatives && !isExpiredTransactionsEnabled(id, initiative?.initiativeName)) {
+  if (initiatives && !isRevokedTransactionsEnabled(id, initiative?.initiativeName)) {
     return <Redirect to={ROUTES.HOME} />;
   }
 
@@ -56,12 +56,12 @@ export default function InitiativeExpiredTransactionsPage() {
         <BreadcrumbsBox
           backUrl={ROUTES.HOME}
           backLabel={t('breadcrumbs.back')}
-          items={[initiative?.initiativeName, t('pages.initiativeExpiredTransactions.title')]}
+          items={[initiative?.initiativeName, t('pages.initiativeRevokedTransactions.title')]}
         />
         <Box sx={{ display: 'grid', gridColumn: 'span 10', mt: 2 }}>
           <TitleBox
-            title={t('pages.initiativeExpiredTransactions.title')}
-            subTitle={t('pages.initiativeExpiredTransactions.subtitle')}
+            title={t('pages.initiativeRevokedTransactions.title')}
+            subTitle={t('pages.initiativeRevokedTransactions.subtitle')}
             mbTitle={2}
             mtTitle={2}
             mbSubTitle={5}
@@ -72,10 +72,10 @@ export default function InitiativeExpiredTransactionsPage() {
       </Box>
       <Paper elevation={0} sx={{ p: 3, mt: 1, borderRadius: 1 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {t('pages.initiativeExpiredTransactions.uploadTitle')}
+          {t('pages.initiativeRevokedTransactions.uploadTitle')}
         </Typography>
         <Typography variant="body2">
-          {t('pages.initiativeExpiredTransactions.uploadDescription')}
+          {t('pages.initiativeRevokedTransactions.uploadDescription')}
         </Typography>
         <Link
           href="https://developer.pagopa.it/it/pari/guides"
@@ -85,7 +85,7 @@ export default function InitiativeExpiredTransactionsPage() {
           underline="none"
           sx={{ display: 'inline-block', fontWeight: 700, mt: 1, mb: 3 }}
         >
-          {t('pages.initiativeExpiredTransactions.helpLabel')}
+          {t('pages.initiativeRevokedTransactions.helpLabel')}
         </Link>
         {preview === 'error' && (
           <Alert
@@ -94,16 +94,16 @@ export default function InitiativeExpiredTransactionsPage() {
             sx={{ mb: 2, borderRadius: 0, borderLeft: '4px solid', borderColor: 'error.main' }}
           >
             <Typography variant="body2" fontWeight={600}>
-              {t('pages.initiativeExpiredTransactions.errorTitle')}
+              {t('pages.initiativeRevokedTransactions.errorTitle')}
             </Typography>
             <Typography variant="body2">
-              {t('pages.initiativeExpiredTransactions.errorDescription')}
+              {t('pages.initiativeRevokedTransactions.errorDescription')}
             </Typography>
           </Alert>
         )}
         {preview === 'loading' ? (
-          <Box role="status" aria-label={t('pages.initiativeExpiredTransactions.loading')}>
-            <LoadingFile message={t('pages.initiativeExpiredTransactions.loading')} />
+          <Box role="status" aria-label={t('pages.initiativeRevokedTransactions.loading')}>
+            <LoadingFile message={t('pages.initiativeRevokedTransactions.loading')} />
           </Box>
         ) : (
           <Box
@@ -140,14 +140,14 @@ export default function InitiativeExpiredTransactionsPage() {
             <input
               type="file"
               accept=".csv,text/csv"
-              aria-label={t('pages.initiativeExpiredTransactions.selectFile')}
+              aria-label={t('pages.initiativeRevokedTransactions.selectFile')}
               style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
             />
             <CloudUploadIcon color="primary" />
             <Typography variant="body2">
-              {t('pages.initiativeExpiredTransactions.dragFile')}{' '}
+              {t('pages.initiativeRevokedTransactions.dragFile')}{' '}
               <Box component="span" sx={{ color: 'primary.main' }}>
-                {t('pages.initiativeExpiredTransactions.browseFiles')}
+                {t('pages.initiativeRevokedTransactions.browseFiles')}
               </Box>
             </Typography>
           </Box>
@@ -156,34 +156,34 @@ export default function InitiativeExpiredTransactionsPage() {
           variant="body2"
           sx={{ mt: 1, ml: 2, fontSize: '0.875rem', color: 'text.secondary' }}
         >
-          {t('pages.initiativeExpiredTransactions.templateHelp')}{' '}
+          {t('pages.initiativeRevokedTransactions.templateHelp')}{' '}
           <Link
             href={templateUrl}
-            download={expiredTransactionsTemplate.fileName}
+            download={revokedTransactionsTemplate.fileName}
             variant="inherit"
             sx={{ fontSize: 'inherit', fontWeight: 600 }}
           >
-            {t('pages.initiativeExpiredTransactions.downloadTemplate')}
+            {t('pages.initiativeRevokedTransactions.downloadTemplate')}
           </Link>
         </Typography>
       </Paper>
       <Paper elevation={0} sx={{ p: 3, mt: 4, borderRadius: 1 }}>
         <Typography variant="h6" component="h2" fontWeight="bold" sx={{ mb: 3, color: '#17324D' }}>
-          {t('pages.initiativeExpiredTransactions.historyTitle')}
+          {t('pages.initiativeRevokedTransactions.historyTitle')}
         </Typography>
         {historyRows.length > 0 ? (
           <TableContainer>
-            <Table size="small" aria-label={t('pages.initiativeExpiredTransactions.historyTitle')}>
+            <Table size="small" aria-label={t('pages.initiativeRevokedTransactions.historyTitle')}>
               <TableHead>
                 <TableRow>
                   {[
-                    t('pages.initiativeExpiredTransactions.columns.fileName'),
-                    t('pages.initiativeExpiredTransactions.columns.requestDate'),
-                    t('pages.initiativeExpiredTransactions.columns.generationDate'),
-                    t('pages.initiativeExpiredTransactions.columns.merchant'),
-                    t('pages.initiativeExpiredTransactions.columns.uploaded'),
-                    t('pages.initiativeExpiredTransactions.columns.expired'),
-                    t('pages.initiativeExpiredTransactions.columns.operator'),
+                    t('pages.initiativeRevokedTransactions.columns.fileName'),
+                    t('pages.initiativeRevokedTransactions.columns.requestDate'),
+                    t('pages.initiativeRevokedTransactions.columns.generationDate'),
+                    t('pages.initiativeRevokedTransactions.columns.merchant'),
+                    t('pages.initiativeRevokedTransactions.columns.uploaded'),
+                    t('pages.initiativeRevokedTransactions.columns.revoked'),
+                    t('pages.initiativeRevokedTransactions.columns.operator'),
                   ].map((label) => (
                     <TableCell key={label} sx={{ fontWeight: 600, whiteSpace: 'nowrap', py: 2 }}>
                       {label}
@@ -208,7 +208,7 @@ export default function InitiativeExpiredTransactionsPage() {
                     <TableCell sx={{ color: '#5C6F82' }}>{file.date}</TableCell>
                     <TableCell sx={{ color: '#5C6F82' }}>{file.date}</TableCell>
                     <TableCell>
-                      {t('pages.initiativeExpiredTransactions.exampleMerchant')}
+                      {t('pages.initiativeRevokedTransactions.exampleMerchant')}
                     </TableCell>
                     <TableCell>123</TableCell>
                     <TableCell>100</TableCell>
@@ -220,7 +220,7 @@ export default function InitiativeExpiredTransactionsPage() {
           </TableContainer>
         ) : (
           <Typography variant="body1" align="center" sx={{ py: 3, color: '#17324D' }}>
-            {t('pages.initiativeExpiredTransactions.emptyHistory')}
+            {t('pages.initiativeRevokedTransactions.emptyHistory')}
           </Typography>
         )}
       </Paper>
@@ -229,7 +229,7 @@ export default function InitiativeExpiredTransactionsPage() {
           severity="info"
           sx={{ position: 'fixed', bottom: 160, right: 24, maxWidth: 450, boxShadow: 3 }}
         >
-          {t('pages.initiativeExpiredTransactions.processing')}
+          {t('pages.initiativeRevokedTransactions.processing')}
         </Alert>
       )}
     </Box>
