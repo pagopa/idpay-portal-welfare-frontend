@@ -34,8 +34,8 @@ jest.mock('../../components/BreadcrumbsBox', () => ({
 
 const renderPage = (search = '') =>
   render(
-    <MemoryRouter initialEntries={[`/portale-enti/transazioni-revocate/decoder${search}`]}>
-      <Route path="/portale-enti/transazioni-revocate/:id">
+    <MemoryRouter initialEntries={[`/portale-enti/transazioni-decadute/decoder${search}`]}>
+      <Route path="/portale-enti/transazioni-decadute/:id">
         <InitiativeRevokedTransactionsPage />
       </Route>
     </MemoryRouter>
