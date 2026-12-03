@@ -23,6 +23,7 @@ import { useEffect, useState } from 'react';
 import { matchPath } from 'react-router';
 import { storageTokenOps } from '@pagopa/selfcare-common-frontend/lib/utils/storage';
 import { PeopleAlt, Receipt } from '@mui/icons-material';
+import ReportIcon from '@mui/icons-material/Report';
 import { useAppDispatch } from '../../redux/hooks';
 import ROUTES, { BASE_ROUTE } from '../../routes';
 import { useAppSelector } from '../../redux/hooks';
@@ -35,6 +36,7 @@ import { getInitativeSummary } from '../../services/intitativeService';
 import { parseJwt } from '../../utils/jwt-utils';
 import { JWTUser } from '../../model/JwtUser';
 import { useAlert } from '../../hooks/useAlert';
+import { isRevokedTransactionsEnabled } from '../../config/revokedTransactions';
 import SidenavItem from './SidenavItem';
 
 interface MatchParams {
@@ -70,6 +72,7 @@ export default function SideMenu() {
       ROUTES.INITIATIVE_USERS,
       ROUTES.INITIATIVE_REFUNDS,
       ROUTES.INITIATIVE_REFUNDS_TRANSACTIONS,
+      ROUTES.INITIATIVE_REVOKED_TRANSACTIONS,
       ROUTES.INITIATIVE_EXPORT_REPORT,
       ROUTES.INITIATIVE_EXPORT_REPORT_USERS,
       ROUTES.INITIATIVE_REFUNDS_OUTCOME,
@@ -308,6 +311,18 @@ export default function SideMenu() {
                     level={2}
                     data-testid="exportReportUsers-click-test"
                   />
+                  {isRevokedTransactionsEnabled(item.initiativeId, item.initiativeName) && (
+                    <SidenavItem
+                      title={t('pages.initiativeRevokedTransactions.title')}
+                      handleClick={() => onExit(() => history.replace(
+                        `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`
+                      ))}
+                      isSelected={pathname === `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`}
+                      icon={ReportIcon}
+                      level={2}
+                      data-testid="revokedTransactions-click-test"
+                    />
+                  )}
                 </List>
               </AccordionDetails>
             </Accordion>
