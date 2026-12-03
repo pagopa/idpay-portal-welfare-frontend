@@ -44,7 +44,7 @@ export default function InitiativeRevokedTransactionsPage() {
   const [dragging, setDragging] = useState(false);
 
   const historyRows =
-    preview === 'history' ? [{ name: 'Revocate_3001.csv', date: '30/01/2026, 11:11' }] : [];
+    preview === 'history' ? [{ name: 'Decadute_3001.csv', date: '30/01/2026, 11:11' }] : [];
 
   if (initiatives && !isRevokedTransactionsEnabled(id, initiative?.initiativeName)) {
     return <Redirect to={ROUTES.HOME} />;
