@@ -81,7 +81,11 @@ describe('Revoked transactions static page', () => {
     expect(screen.queryByText('transazioni.csv')).not.toBeInTheDocument();
     expect(
       screen.getByText('Non sono ancora state segnalate delle transazioni decadute.')
+    ).toBeInTheDocument();
   });
+
+  test('shows the loading preview', () => {
+    renderPage('?preview=loading');
     expect(screen.getByRole('status', { name: 'Caricamento in corso' })).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
