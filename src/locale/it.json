@@ -380,6 +380,34 @@
     }
   },
   "pages": {
+    "initiativeRevokedTransactions": {
+      "title": "Transazioni revocate",
+      "subtitle": "Carica la lista delle transazioni revocate per impedire all’esercente di modificarle. Potrai consultare in qualsiasi momento i file caricati e lo storico dei caricamenti.",
+      "uploadTitle": "Carica elenco transazioni",
+      "uploadDescription": "Inserisci le transazioni non più idonee al rimborso. Verranno segnalate all’esercente e non potranno più essere modificate né saldate.",
+      "helpLabel": "Dubbi? Vai al manuale",
+      "errorTitle": "Il file contiene uno o più errori",
+      "errorDescription": "Scarica il report per verificare le informazioni e carica di nuovo il file.",
+      "loading": "Caricamento in corso",
+      "selectFile": "Seleziona elenco transazioni revocate",
+      "dragFile": "Trascina qui il file csv con la lista delle transazioni revocate",
+      "browseFiles": "selezionalo dal tuo computer",
+      "templateHelp": "Non sai come preparare la lista?",
+      "downloadTemplate": "Scarica il file di esempio",
+      "historyTitle": "Storico caricamenti",
+      "exampleMerchant": "Esercente esempio",
+      "emptyHistory": "Non sono ancora state segnalate delle transazioni revocate.",
+      "processing": "Stiamo elaborando il file. Al termine dell’elaborazione, le transazioni caricate risulteranno revocate.",
+      "columns": {
+        "fileName": "Nome file",
+        "requestDate": "Data richiesta",
+        "generationDate": "Data generazione",
+        "merchant": "Insegna",
+        "uploaded": "Caricate",
+        "revoked": "Revocate",
+        "operator": "Operatore"
+      }
+    },
     "assistance": {
       "exitModal": {
         "body": "Il team di assistenza non riceverà la tua richiesta."
