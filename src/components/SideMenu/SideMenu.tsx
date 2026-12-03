@@ -315,9 +315,9 @@ export default function SideMenu() {
                     <SidenavItem
                       title={t('pages.initiativeRevokedTransactions.title')}
                       handleClick={() => onExit(() => history.replace(
-                        `${BASE_ROUTE}/transazioni-revocate/${item.initiativeId}`
+                        `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`
                       ))}
-                      isSelected={pathname === `${BASE_ROUTE}/transazioni-revocate/${item.initiativeId}`}
+                      isSelected={pathname === `${BASE_ROUTE}/transazioni-decadute/${item.initiativeId}`}
                       icon={ReportIcon}
                       level={2}
                       data-testid="revokedTransactions-click-test"
