@@ -69,8 +69,8 @@ describe('Revoked transactions static page', () => {
     renderPage();
     const downloadLink = screen.getByRole('link', { name: 'Scarica il file di esempio' });
     expect(downloadLink).toHaveAttribute('href', 'blob:revoked-transactions-template');
-    expect(downloadLink).toHaveAttribute('download', 'Revocate_template.csv');
-    const input = screen.getByLabelText('Seleziona elenco transazioni revocate');
+    expect(downloadLink).toHaveAttribute('download', 'Decadute_template.csv');
+    const input = screen.getByLabelText('Seleziona elenco transazioni decadute');
     const file = new File(['CodiceVoucher;IdTransazione;IdEsercente'], 'transazioni.csv');
     fireEvent.change(input, { target: { files: [file] } });
     fireEvent.drop(input.closest('label') as HTMLLabelElement, {
@@ -80,7 +80,7 @@ describe('Revoked transactions static page', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('transazioni.csv')).not.toBeInTheDocument();
     expect(
-      screen.getByText('Non sono ancora state segnalate delle transazioni revocate.')
+      screen.getByText('Non sono ancora state segnalate delle transazioni decadute.')
     ).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('Revoked transactions static page', () => {
   test('shows the static history preview', () => {
     renderPage('?preview=history');
     expect(screen.getByRole('table', { name: 'Storico caricamenti' })).toHaveTextContent(
-      'Revocate_3001.csv'
+      'Decadute_3001.csv'
     );
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
