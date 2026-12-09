@@ -78,7 +78,7 @@ const validateCsv = async (file: File): Promise<'emptyFile' | 'fileLimitExceeded
   if (transactionCount === 0) {
     return 'emptyFile';
   }
-  if (transactionCount > 100) {
+  if (transactionCount > 10_000) {
     return 'fileLimitExceeded';
   }
   return undefined;
