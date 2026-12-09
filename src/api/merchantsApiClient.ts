@@ -28,6 +28,8 @@ import {
   RewardBatchStatus,
   ReportRequestReportTypeEnum,
   GetAvailableRewardBatchMonthsData,
+  UploadFileProcessingRequestRequestTypeEnum,
+  UploadFileProcessingRequestData,
 } from './generated/merchants/apiClient';
 import { handleUnauthorizedError } from './swaggerApiClientUtils';
 
@@ -73,6 +75,15 @@ const toSwaggerTransactionDecisionRequest = (
 });
 
 export const merchantsApi = {
+  uploadRevokedTransactions: async (
+    initiativeId: string,
+    file: File
+  ): Promise<UploadFileProcessingRequestData> =>
+    execute(() => api.initiatives.uploadFileProcessingRequest(
+      { initiativeId },
+      { requestType: UploadFileProcessingRequestRequestTypeEnum.TRANSACTIONS_REVOKE, file }
+    )),
+
   uploadMerchantList: async (id: string, file: File): Promise<MerchantUpdateDTO> =>
     execute(() => api.initiative.uploadMerchantList({ initiativeId: id }, { file })),
 
