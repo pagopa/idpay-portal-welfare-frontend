@@ -403,7 +403,7 @@
         "invalidFormat": "È possibile caricare solo file in formato .csv",
         "emptyFile": "Assicurati che il file contenga almeno una riga di dati prima di caricarlo.",
         "invalidHeader": "I titoli presenti nel file devono corrispondere a quelli indicati nel template.",
-        "fileLimitExceeded": "È possibile caricare al massimo 100 transazioni per volta.",
+        "fileLimitExceeded": "È possibile caricare al massimo 10.000 transazioni per volta.",
         "inconsistentMerchant": "Tutte le transazioni devono riportare il nome dello stesso esercente.",
         "merchantNotFound": "L’esercente indicato non è presente all’interno del portale."
       },

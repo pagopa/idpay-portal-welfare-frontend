@@ -136,7 +136,7 @@ describe('Revoked transactions static page', () => {
 
   test.each([
     ['select', 0], ['drop', 0],
-    ['select', 101], ['drop', 101],
+    ['select', 10_001], ['drop', 10_001],
   ])('shows a persistent formal error for %s with %s transactions', async (method, count) => {
     // Local checks must win even when the backend would reject the header first.
     mockUpload.mockRejectedValue({
@@ -168,7 +168,7 @@ describe('Revoked transactions static page', () => {
     expect(screen.getByLabelText('Seleziona elenco transazioni decadute')).toBeInTheDocument();
   });
 
-  test.each([100, 101])('checks the transaction limit for %s rows on drop', async (count) => {
+  test.each([100, 101, 10_000, 10_001])('checks the transaction limit for %s rows on drop', async (count) => {
     mockUpload.mockResolvedValue({ status: 'IN_PROCESS' });
     renderPage();
     const content = ['CodiceVoucher;IdTransazione;IdEsercente',
@@ -178,7 +178,7 @@ describe('Revoked transactions static page', () => {
     fireEvent.drop(screen.getByLabelText('Seleziona elenco transazioni decadute').closest('label')!, {
       dataTransfer: { files: [file] },
     });
-    if (count === 100) {
+    if (count <= 10_000) {
       await screen.findByText(/Stiamo elaborando il file/);
       expect(mockUpload).toHaveBeenCalledWith('decoder', file);
     } else {
