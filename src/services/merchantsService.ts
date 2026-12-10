@@ -1,6 +1,9 @@
 import { DownloadInvoiceResponseDTO, DownloadReportResponseDTO, DownloadRewardBatchResponseDTO, ListPointOfSaleDTO, MerchantDetailDTO, MerchantListDTO, MerchantStatisticsDTO, MerchantTransactionsListDTO, MerchantTransactionsProcessedListDTO, MerchantUpdateDTO, ReportDTO, ReportListDTO, RewardBatchDTO, RewardBatchListDTO, RewardBatchTrxStatus, TransactionActionRequest, TransactionActionResponse, AssigneeLevelEnum, ReportTypeEnum, RewardBatchStatus, ReportRequestReportTypeEnum, TransactionDecisionRequest, GetAvailableRewardBatchMonthsData } from "../api/generated/merchants/apiClient";
 import { merchantsApi } from "../api/merchantsApiClient";
 
+export const uploadRevokedTransactions = (initiativeId: string, file: File) =>
+  merchantsApi.uploadRevokedTransactions(initiativeId, file);
+
 export const uploadMerchantList = async (id: string, file: File): Promise<MerchantUpdateDTO> => merchantsApi.uploadMerchantList(id, file);
 
 export const getMerchantList = async (

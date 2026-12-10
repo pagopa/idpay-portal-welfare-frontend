@@ -389,6 +389,24 @@
       "errorTitle": "Il file contiene uno o più errori",
       "errorDescription": "Scarica il report per verificare le informazioni e carica di nuovo il file.",
       "loading": "Caricamento in corso",
+      "retryUpload": "Verifica il file e caricalo di nuovo.",
+      "errors": {
+        "invalidFormat": "Il formato del file non è valido",
+        "emptyFile": "Il file caricato è vuoto",
+        "invalidHeader": "I titoli del file sono errati",
+        "fileLimitExceeded": "Il file contiene troppe transazioni",
+        "inconsistentMerchant": "Esercente non uniforme",
+        "merchantNotFound": "Il nome dell’esercente indicato non è valido",
+        "technicalError": "Si è verificato un errore nel caricamento del file. Riprova."
+      },
+      "errorDescriptions": {
+        "invalidFormat": "È possibile caricare solo file in formato .csv",
+        "emptyFile": "Assicurati che il file contenga almeno una riga di dati prima di caricarlo.",
+        "invalidHeader": "I titoli presenti nel file devono corrispondere a quelli indicati nel template.",
+        "fileLimitExceeded": "È possibile caricare al massimo 10.000 transazioni per volta.",
+        "inconsistentMerchant": "Tutte le transazioni devono riportare il nome dello stesso esercente.",
+        "merchantNotFound": "L’esercente indicato non è presente all’interno del portale."
+      },
       "selectFile": "Seleziona elenco transazioni decadute",
       "dragFile": "Trascina qui il file csv con la lista delle transazioni decadute",
       "browseFiles": "selezionalo dal tuo computer",

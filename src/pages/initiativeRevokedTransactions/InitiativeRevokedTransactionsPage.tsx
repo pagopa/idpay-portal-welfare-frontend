@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
   Link,
   Paper,
+  Snackbar,
   Table,
   TableBody,
   TableCell,
@@ -25,6 +27,62 @@ import ROUTES from '../../routes';
 import LoadingFile from '../../components/LoadingFile/LoadingFile';
 import { initiativePagesBreadcrumbsContainerStyle } from '../../helpers';
 import BreadcrumbsBox from '../components/BreadcrumbsBox';
+import { uploadRevokedTransactions } from '../../services/merchantsService';
+
+const uploadErrors: Record<string, string> = {
+  FILE_PROCESSING_INVALID_FORMAT: 'invalidFormat',
+  FILE_PROCESSING_EMPTY_FILE: 'emptyFile',
+  FILE_PROCESSING_INVALID_HEADER: 'invalidHeader',
+  FILE_PROCESSING_FILE_LIMIT_EXCEEDED: 'fileLimitExceeded',
+  FILE_PROCESSING_INCONSISTENT_MERCHANT_ID: 'inconsistentMerchant',
+  FILE_PROCESSING_MERCHANT_NOT_FOUND: 'merchantNotFound',
+};
+
+const countCsvRecords = (content: string) => {
+  let quoted = false;
+  let hasValue = false;
+  let records = 0;
+  for (let index = 0; index < content.length; index += 1) {
+    const character = content[index];
+    if (character === '"') {
+      if (quoted && content[index + 1] === '"') {
+        hasValue = true;
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && (character === '\n' || character === '\r')) {
+      if (hasValue) {
+        records += 1;
+      }
+      hasValue = false;
+    } else if (character.trim() && (quoted || character !== ';')) {
+      hasValue = true;
+    }
+  }
+  return records + (hasValue ? 1 : 0);
+};
+
+const readCsv = (file: File) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result as string);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsText(file);
+});
+
+const validateCsv = async (file: File): Promise<'emptyFile' | 'fileLimitExceeded' | undefined> => {
+  if (file.size === 0) {
+    return 'emptyFile';
+  }
+  const transactionCount = Math.max(0, countCsvRecords(await readCsv(file)) - 1);
+  if (transactionCount === 0) {
+    return 'emptyFile';
+  }
+  if (transactionCount > 10_000) {
+    return 'fileLimitExceeded';
+  }
+  return undefined;
+};
 
 export default function InitiativeRevokedTransactionsPage() {
   const [templateUrl, setTemplateUrl] = useState<string>();
@@ -42,6 +100,55 @@ export default function InitiativeRevokedTransactionsPage() {
   const initiative = initiatives?.find((item) => item.initiativeId === id);
   const preview = new URLSearchParams(search).get('preview');
   const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string>();
+  const [accepted, setAccepted] = useState(false);
+  const [toastDismissed, setToastDismissed] = useState(false);
+  const uploadPending = useRef(false);
+  const validationAlert = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (uploadError && uploadError !== 'technicalError') {
+      validationAlert.current?.focus();
+      validationAlert.current?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [uploadError]);
+  const previewError = new URLSearchParams(search).get('error');
+  const displayedError = uploadError ?? (preview === 'error'
+    ? (Object.values(uploadErrors).includes(previewError ?? '') || previewError === 'technicalError'
+      ? previewError! : undefined)
+    : undefined);
+
+  const upload = async (files: FileList | null) => {
+    if (!files?.length || uploadPending.current) {
+      return;
+    }
+    // Keep the File before the input is reset or the drop event finishes.
+    const file = files[0];
+    setAccepted(false);
+    setToastDismissed(false);
+    setUploadError(undefined);
+    if (files.length !== 1 || !/\.csv$/i.test(file.name)) {
+      setUploadError('invalidFormat');
+      return;
+    }
+    uploadPending.current = true;
+    setUploading(true);
+    try {
+      const validationError = await validateCsv(file);
+      if (validationError) {
+        setUploadError(validationError);
+        return;
+      }
+      await uploadRevokedTransactions(id, file);
+      setAccepted(true);
+    } catch (error) {
+      const code = axios.isAxiosError(error) ? error.response?.data?.code : undefined;
+      setUploadError(uploadErrors[code] ?? 'technicalError');
+    } finally {
+      uploadPending.current = false;
+      setUploading(false);
+    }
+  };
 
   const historyRows =
     preview === 'history' ? [{ name: 'Decadute_3001.csv', date: '30/01/2026, 11:11' }] : [];
@@ -87,21 +194,27 @@ export default function InitiativeRevokedTransactionsPage() {
         >
           {t('pages.initiativeRevokedTransactions.helpLabel')}
         </Link>
-        {preview === 'error' && (
+        {displayedError !== 'technicalError' && (displayedError || preview === 'error') && (
           <Alert
+            ref={validationAlert}
+            tabIndex={-1}
             severity="error"
             icon={<InfoOutlinedIcon />}
             sx={{ mb: 2, borderRadius: 0, borderLeft: '4px solid', borderColor: 'error.main' }}
           >
             <Typography variant="body2" fontWeight={600}>
-              {t('pages.initiativeRevokedTransactions.errorTitle')}
+              {t(displayedError
+                ? `pages.initiativeRevokedTransactions.errors.${displayedError}`
+                : 'pages.initiativeRevokedTransactions.errorTitle')}
             </Typography>
             <Typography variant="body2">
-              {t('pages.initiativeRevokedTransactions.errorDescription')}
+              {t(displayedError
+                ? `pages.initiativeRevokedTransactions.errorDescriptions.${displayedError}`
+                : 'pages.initiativeRevokedTransactions.retryUpload')}
             </Typography>
           </Alert>
         )}
-        {preview === 'loading' ? (
+        {uploading || preview === 'loading' ? (
           <Box role="status" aria-label={t('pages.initiativeRevokedTransactions.loading')}>
             <LoadingFile message={t('pages.initiativeRevokedTransactions.loading')} />
           </Box>
@@ -116,6 +229,7 @@ export default function InitiativeRevokedTransactionsPage() {
             onDrop={(event) => {
               event.preventDefault();
               setDragging(false);
+              void upload(event.dataTransfer.files);
             }}
             sx={{
               display: 'flex',
@@ -140,6 +254,10 @@ export default function InitiativeRevokedTransactionsPage() {
             <input
               type="file"
               accept=".csv,text/csv"
+              onChange={(event) => {
+                void upload(event.target.files);
+                event.target.value = '';
+              }}
               aria-label={t('pages.initiativeRevokedTransactions.selectFile')}
               style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
             />
@@ -167,6 +285,41 @@ export default function InitiativeRevokedTransactionsPage() {
           </Link>
         </Typography>
       </Paper>
+      <Snackbar
+        open={(displayedError === 'technicalError' || accepted || preview === 'history') && !toastDismissed}
+        autoHideDuration={4000}
+        onClose={(_, reason) => {
+          if (reason !== 'clickaway') {
+            setToastDismissed(true);
+          }
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Paper
+          role={displayedError === 'technicalError' ? 'alert' : 'status'}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            p: 2,
+            maxWidth: 450,
+            bgcolor: 'background.paper',
+            boxShadow: 3,
+            borderLeft: '4px solid',
+            borderColor: displayedError === 'technicalError' ? 'error.main' : 'info.main',
+          }}
+        >
+          <InfoOutlinedIcon
+            color={displayedError === 'technicalError' ? 'error' : 'info'}
+            fontSize="small"
+          />
+          <Typography variant="body2">
+            {t(displayedError === 'technicalError'
+              ? 'pages.initiativeRevokedTransactions.errors.technicalError'
+              : 'pages.initiativeRevokedTransactions.processing')}
+          </Typography>
+        </Paper>
+      </Snackbar>
       <Paper elevation={0} sx={{ p: 3, mt: 4, borderRadius: 1 }}>
         <Typography variant="h6" component="h2" fontWeight="bold" sx={{ mb: 3, color: '#17324D' }}>
           {t('pages.initiativeRevokedTransactions.historyTitle')}
@@ -224,14 +377,6 @@ export default function InitiativeRevokedTransactionsPage() {
           </Typography>
         )}
       </Paper>
-      {preview === 'history' && (
-        <Alert
-          severity="info"
-          sx={{ position: 'fixed', bottom: 160, right: 24, maxWidth: 450, boxShadow: 3 }}
-        >
-          {t('pages.initiativeRevokedTransactions.processing')}
-        </Alert>
-      )}
     </Box>
   );
 }
