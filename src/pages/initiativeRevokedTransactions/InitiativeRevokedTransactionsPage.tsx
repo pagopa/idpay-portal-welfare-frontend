@@ -7,16 +7,9 @@ import {
   Link,
   Paper,
   Snackbar,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Typography,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Redirect, useLocation, useParams } from 'react-router-dom';
 import { TitleBox } from '@pagopa/selfcare-common-frontend/lib';
@@ -24,10 +17,11 @@ import { useAppSelector } from '../../redux/hooks';
 import { initiativeSummarySelector } from '../../redux/slices/initiativeSummarySlice';
 import { revokedTransactionsTemplate, isRevokedTransactionsEnabled } from '../../config/revokedTransactions';
 import ROUTES from '../../routes';
+import { uploadRevokedTransactions } from '../../services/merchantsService';
 import LoadingFile from '../../components/LoadingFile/LoadingFile';
 import { initiativePagesBreadcrumbsContainerStyle } from '../../helpers';
 import BreadcrumbsBox from '../components/BreadcrumbsBox';
-import { uploadRevokedTransactions } from '../../services/merchantsService';
+import RevokedTransactionsHistory from './RevokedTransactionsHistory';
 
 const uploadErrors: Record<string, string> = {
   FILE_PROCESSING_INVALID_FORMAT: 'invalidFormat',
@@ -103,6 +97,7 @@ export default function InitiativeRevokedTransactionsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string>();
   const [accepted, setAccepted] = useState(false);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [toastDismissed, setToastDismissed] = useState(false);
   const uploadPending = useRef(false);
   const validationAlert = useRef<HTMLDivElement>(null);
@@ -141,6 +136,7 @@ export default function InitiativeRevokedTransactionsPage() {
       }
       await uploadRevokedTransactions(id, file);
       setAccepted(true);
+      setHistoryRefresh((value) => value + 1);
     } catch (error) {
       const code = axios.isAxiosError(error) ? error.response?.data?.code : undefined;
       setUploadError(uploadErrors[code] ?? 'technicalError');
@@ -150,15 +146,14 @@ export default function InitiativeRevokedTransactionsPage() {
     }
   };
 
-  const historyRows =
-    preview === 'history' ? [{ name: 'Decadute_3001.csv', date: '30/01/2026, 11:11' }] : [];
+
 
   if (initiatives && !isRevokedTransactionsEnabled(id, initiative?.initiativeName)) {
     return <Redirect to={ROUTES.HOME} />;
   }
 
   return (
-    <Box sx={{ width: '100%', pt: 2, px: 2, alignSelf: 'start' }}>
+    <Box sx={{ width: '100%', minWidth: 0, pt: 2, px: 2, alignSelf: 'start' }}>
       <Box sx={initiativePagesBreadcrumbsContainerStyle}>
         <BreadcrumbsBox
           backUrl={ROUTES.HOME}
@@ -320,63 +315,7 @@ export default function InitiativeRevokedTransactionsPage() {
           </Typography>
         </Paper>
       </Snackbar>
-      <Paper elevation={0} sx={{ p: 3, mt: 4, borderRadius: 1 }}>
-        <Typography variant="h6" component="h2" fontWeight="bold" sx={{ mb: 3, color: '#17324D' }}>
-          {t('pages.initiativeRevokedTransactions.historyTitle')}
-        </Typography>
-        {historyRows.length > 0 ? (
-          <TableContainer>
-            <Table size="small" aria-label={t('pages.initiativeRevokedTransactions.historyTitle')}>
-              <TableHead>
-                <TableRow>
-                  {[
-                    t('pages.initiativeRevokedTransactions.columns.fileName'),
-                    t('pages.initiativeRevokedTransactions.columns.requestDate'),
-                    t('pages.initiativeRevokedTransactions.columns.generationDate'),
-                    t('pages.initiativeRevokedTransactions.columns.merchant'),
-                    t('pages.initiativeRevokedTransactions.columns.uploaded'),
-                    t('pages.initiativeRevokedTransactions.columns.revoked'),
-                    t('pages.initiativeRevokedTransactions.columns.operator'),
-                  ].map((label) => (
-                    <TableCell key={label} sx={{ fontWeight: 600, whiteSpace: 'nowrap', py: 2 }}>
-                      {label}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {historyRows.map((file, index) => (
-                  <TableRow
-                    key={`${file.name}-${index}`}
-                    sx={{ '& td': { borderBottom: 0, py: 3, whiteSpace: 'nowrap' } }}
-                  >
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <FileDownloadOutlinedIcon color="info" fontSize="small" />
-                        <Typography variant="body2" color="primary" fontWeight={600}>
-                          {file.name}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ color: '#5C6F82' }}>{file.date}</TableCell>
-                    <TableCell sx={{ color: '#5C6F82' }}>{file.date}</TableCell>
-                    <TableCell>
-                      {t('pages.initiativeRevokedTransactions.exampleMerchant')}
-                    </TableCell>
-                    <TableCell>123</TableCell>
-                    <TableCell>100</TableCell>
-                    <TableCell>L1</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        ) : (
-          <Typography variant="body1" align="center" sx={{ py: 3, color: '#17324D' }}>
-            {t('pages.initiativeRevokedTransactions.emptyHistory')}
-          </Typography>
-        )}
-      </Paper>
+      <RevokedTransactionsHistory initiativeId={id} preview={preview === 'history'} refresh={historyRefresh} />
     </Box>
   );
 }

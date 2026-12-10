@@ -3,8 +3,8 @@
   "templates": {
     "formats": {
       "csv": {
-        "headers": ["CodiceVoucher", "IdTransazione", "IdEsercente"],
-        "fields": ["a1aaaaa1", "11111111-2222-3333-4444-555555555555_BARCODE_0000000000000", "22222222-3333-4444-5555-666666666666"]
+        "headers": ["IdTransazione", "IdEsercente", "CodiceVoucher"],
+        "fields": ["11111111-2222-3333-4444-555555555555_BARCODE_0000000000000", "22222222-3333-4444-5555-666666666666", "a1aaaaa1"]
       }
     },
     "fileName": "Decadute_template.csv"
