@@ -36,6 +36,7 @@ const twoLineCellSx = {
 
 type Props = {
   t: (key: string) => string;
+  isDecoderInitiative?: boolean;
   rows: Array<TrxItem>;
   totalElements: number;
   lockedStatus: RewardBatchTrxStatus | null;
@@ -61,6 +62,7 @@ type Props = {
 
 const RefundTransactionsTable = ({
   t,
+  isDecoderInitiative = false,
   rows,
   totalElements,
   lockedStatus,
@@ -171,7 +173,11 @@ const RefundTransactionsTable = ({
           <TableRow>
             <TableCell sx={{ width: 64, p: 1 }}>
               {lockedStatus && sameStatusRowsLength > 0 && (
-                <Checkbox disabled={disabled} checked={allSameStatusSelected} onChange={handleHeaderCheckbox} />
+                <Checkbox
+                  disabled={disabled}
+                  checked={allSameStatusSelected}
+                  onChange={handleHeaderCheckbox}
+                />
               )}
             </TableCell>
             <TableCell>{t('pages.initiativeMerchantsTransactions.table.invoice')}</TableCell>
@@ -190,7 +196,11 @@ const RefundTransactionsTable = ({
 
         <TableBody sx={{ backgroundColor: '#FFFFFF' }}>
           {rows.map((row) => {
-            const isRowSelectionDisabled = lockedStatus !== null && row.status !== lockedStatus;
+            const isRevokedDecoderTransaction =
+              isDecoderInitiative && row.status === RewardBatchTrxStatus.REVOKED;
+            const isRowSelectionDisabled =
+              isRevokedDecoderTransaction ||
+              (lockedStatus !== null && row.status !== lockedStatus);
             const isChecked = selectedRows.has(row.id);
 
             return (
@@ -245,6 +255,7 @@ const RefundTransactionsTable = ({
                   <Chip
                     label={row.statusLabel}
                     color={row.statusColor as any}
+                    variant={isRevokedDecoderTransaction ? 'outlined' : 'filled'}
                     sx={{
                       fontSize: '14px',
                       maxWidth: '100%',
@@ -252,7 +263,14 @@ const RefundTransactionsTable = ({
                       minHeight: 32,
                       py: 0.5,
                       '& .MuiChip-label': { ...twoLineCellSx, textAlign: 'center' },
-                      backgroundColor: row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#C4DCF5' : '',
+                      borderColor:
+                        isRevokedDecoderTransaction ? 'rgba(0, 0, 0, 0.23)' : '',
+                      backgroundColor:
+                        isRevokedDecoderTransaction
+                          ? '#fff'
+                          : row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck')
+                            ? '#C4DCF5'
+                            : '',
                       color: row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#17324D' : '',
                     }}
                   />

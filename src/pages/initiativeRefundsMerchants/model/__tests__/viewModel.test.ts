@@ -164,17 +164,31 @@ describe('viewModel bindings', () => {
     expect(result.summaryProps.iban).toBe('IT00');
     expect(result.summaryProps.checksPercentage).toBe('10% / 100%');
     expect(result.filtersBarProps.posList).toBe(vm.posList);
+    expect(result.filtersBarProps.isDecoderInitiative).toBe(false);
     expect(result.filtersBarProps.hasAppliedFilters).toBe(false);
     expect(result.tableProps.rows).toBe(vm.rows);
+    expect(result.tableProps.isDecoderInitiative).toBe(false);
     expect(result.tableProps.sameStatusRowsLength).toBe(0);
     expect(result.tableProps.disabled).toBe(false);
     expect(result.overlaysProps.openDrawer).toBe(false);
     expect(result.overlaysProps.isApplianceInitiative).toBe(false);
+    expect(result.overlaysProps.isDecoderInitiative).toBe(false);
     expect(result.overlaysProps.approveModal).toBe(false);
     expect(result.overlaysProps.batchModalOpen).toBe(false);
     expect(result.overlaysProps.batchAssigneeLevel).toBe('L2');
     expect(result.overlaysProps.disabled).toBe(false);
     expect(result.overlaysProps.editChecksDisabled).toBe(false);
+  });
+
+  test('enables revoked-transaction UI bindings only for Bonus Decoder', () => {
+    const result = buildRefundTransactionsBindings(
+      getTransactionsVm() as any,
+      '  BONUS decoder 2027  '
+    );
+
+    expect(result.filtersBarProps.isDecoderInitiative).toBe(true);
+    expect(result.tableProps.isDecoderInitiative).toBe(true);
+    expect(result.overlaysProps.isDecoderInitiative).toBe(true);
   });
 
   test('profiles overlays only when both appliance initiative name and ID match', () => {

@@ -7,6 +7,7 @@ type SearchType = 'fiscalCode' | 'trxCode' | '';
 
 type Props = {
   t: (key: string) => string;
+  isDecoderInitiative?: boolean;
   posList: Array<PointOfSaleDTO>;
   draftPosFilter: string;
   setDraftPosFilter: (value: string) => void;
@@ -26,6 +27,7 @@ type Props = {
 
 const RefundTransactionsFiltersBar = ({
   t,
+  isDecoderInitiative = false,
   posList,
   draftPosFilter,
   setDraftPosFilter,
@@ -41,7 +43,12 @@ const RefundTransactionsFiltersBar = ({
   handleFilterClick,
   handleRemoveFilters,
   hasAppliedFilters,
-}: Props) => (
+}: Props) => {
+  const statusFilterOptions = isDecoderInitiative
+    ? [...TRANSACTION_STATUS_FILTER_OPTIONS, RewardBatchTrxStatus.REVOKED]
+    : TRANSACTION_STATUS_FILTER_OPTIONS;
+
+  return (
   <Box sx={{ display: 'flex', gap: 2, mb: 3, alignItems: 'center', flexWrap: 'nowrap' }}>
     <FormControl
       size="small"
@@ -104,20 +111,29 @@ const RefundTransactionsFiltersBar = ({
         label={t('pages.initiativeMerchantsTransactions.table.status')}
         onChange={(event) => setDraftStatusFilter(event.target.value)}
       >
-        {TRANSACTION_STATUS_FILTER_OPTIONS.map((status) => {
+        {statusFilterOptions.map((status) => {
           const mapped = mapTransactionStatus(status);
+          const isRevokedDecoderStatus =
+            isDecoderInitiative && status === RewardBatchTrxStatus.REVOKED;
           return (
             <MenuItem key={status} value={status} sx={{ display: 'flex', alignItems: 'center' }}>
               <Chip
                 label={mapped.label}
                 color={mapped.color as any}
+                variant={isRevokedDecoderStatus ? 'outlined' : 'filled'}
                 size="small"
                 sx={{
                   cursor: 'pointer',
                   fontSize: 14,
                   '& .MuiChip-label': { whiteSpace: 'nowrap' },
+                  borderColor:
+                    isRevokedDecoderStatus ? 'rgba(0, 0, 0, 0.23)' : '',
                   backgroundColor:
-                    mapped.label === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#C4DCF5' : '',
+                    isRevokedDecoderStatus
+                      ? '#fff'
+                      : mapped.label === t('pages.initiativeMerchantsTransactions.table.toCheck')
+                        ? '#C4DCF5'
+                        : '',
                   color: mapped.label === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#17324D' : '',
                 }}
               />
@@ -181,6 +197,7 @@ const RefundTransactionsFiltersBar = ({
       {t('pages.initiativeMerchant.form.removeFiltersBtn')}
     </ButtonNaked>
   </Box>
-);
+  );
+};
 
 export default RefundTransactionsFiltersBar;

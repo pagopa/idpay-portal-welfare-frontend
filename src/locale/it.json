@@ -1095,7 +1095,8 @@
         "consultable": "Consultabile",
         "suspended": "Da controllare",
         "approved": "Approvata",
-        "rejected": "Esclusa"
+        "rejected": "Esclusa",
+        "revoked": "Decaduta"
       },
       "drawer": {
         "trxDetail": "Dettaglio transazione",

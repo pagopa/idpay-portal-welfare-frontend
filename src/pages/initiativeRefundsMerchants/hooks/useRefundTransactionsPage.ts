@@ -162,8 +162,12 @@ export const useRefundTransactionsPage = (
     if (!lockedStatus) {
       return [];
     }
-    return rows.filter((row) => row.status === lockedStatus);
-  }, [rows, lockedStatus]);
+    return rows.filter(
+      (row) =>
+        row.status === lockedStatus &&
+        (!isDecoderInitiative || row.status !== RewardBatchTrxStatus.REVOKED)
+    );
+  }, [rows, lockedStatus, isDecoderInitiative]);
 
   const allSameStatusSelected = useMemo(() => {
     if (sameStatusRows.length === 0) {
@@ -251,10 +255,14 @@ export const useRefundTransactionsPage = (
         return { label: t('pages.initiativeMerchantsTransactions.table.approved'), color: 'info' };
       case RewardBatchTrxStatus.REJECTED:
         return { label: t('pages.initiativeMerchantsTransactions.table.rejected'), color: 'error' };
+      case RewardBatchTrxStatus.REVOKED:
+        return isDecoderInitiative
+          ? { label: t('pages.initiativeMerchantsTransactions.table.revoked'), color: 'default' }
+          : { label: '-', color: 'default' };
       default:
         return { label: '-', color: 'default' };
     }
-  }, [t]);
+  }, [t, isDecoderInitiative]);
 
   const mapTransactionToRow = useCallback((transaction: MerchantTransactionProcessedDTO): TrxItem => {
     const uiStatus = mapTransactionStatus(transaction.rewardBatchTrxStatus);
@@ -453,7 +461,7 @@ export const useRefundTransactionsPage = (
   };
 
   const handleRowCheckbox = (rowId: string, rowStatus?: RewardBatchTrxStatus) => {
-    if (!rowStatus) {
+    if (!rowStatus || (isDecoderInitiative && rowStatus === RewardBatchTrxStatus.REVOKED)) {
       return;
     }
     setSelectedRows((prev) => {
@@ -474,6 +482,10 @@ export const useRefundTransactionsPage = (
   };
 
   const handleHeaderCheckbox = () => {
+    if (!lockedStatus || (isDecoderInitiative && lockedStatus === RewardBatchTrxStatus.REVOKED)) {
+      return;
+    }
+
     if (allSameStatusSelected) {
       setSelectedRows(new Set());
       setLockedStatus(null);
@@ -506,8 +518,13 @@ export const useRefundTransactionsPage = (
         : action === 'suspend'
           ? isActionDisabled(PERMISSION_KEYS.TRANSACTION_SUSPEND)
           : isActionDisabled(PERMISSION_KEYS.TRANSACTION_REJECT);
+    const includesRevokedTransaction = trxIds.some((trxId) =>
+      rows.some(
+        (row) => row.id === trxId && row.status === RewardBatchTrxStatus.REVOKED
+      )
+    );
 
-    if (!batch?.id || !id || isDisabledAction) {
+    if (!batch?.id || !id || isDisabledAction || includesRevokedTransaction) {
       return Promise.resolve();
     }
 
