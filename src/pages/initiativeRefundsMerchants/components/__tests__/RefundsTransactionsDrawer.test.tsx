@@ -121,6 +121,44 @@ describe('<RefundsTransactionsDrawer />', () => {
     expect(mockDownload).toHaveBeenCalledWith('pos-1', 'trx-1', longInvoiceFileName, true);
   });
 
+  test('hides transaction actions for revoked transactions but keeps invoice viewing and download', () => {
+    render(
+      <RefundsTransactionsDrawer
+        open={true}
+        isDecoderInitiative={true}
+        onClose={mockOnClose}
+        data={{
+          ...baseData,
+          rewardBatchTrxStatus: RewardBatchTrxStatusEnum.REVOKED,
+          statusLabel: 'pages.initiativeMerchantsTransactions.table.revoked',
+        } as any}
+        download={mockDownload}
+        formatDate={(d?: string) => d ?? '-'}
+        onApprove={mockOnApprove}
+        onSuspend={mockOnSuspend}
+        onReject={mockOnReject}
+        disabled={false}
+        editChecksDisabled={false}
+      />
+    );
+
+    expect(screen.queryByTestId('drawer-approve')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('drawer-suspend')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('drawer-reject')).not.toBeInTheDocument();
+    const revokedChip = screen
+      .getByText('pages.initiativeMerchantsTransactions.table.revoked')
+      .closest('.MuiChip-root');
+    expect(revokedChip).toHaveStyle({ backgroundColor: '#fff' });
+    expect(revokedChip).toHaveStyle({ borderColor: 'rgba(0, 0, 0, 0.23)' });
+    expect(revokedChip).toHaveClass('MuiChip-outlined');
+
+    fireEvent.click(screen.getByText('invoice.pdf'));
+    expect(mockDownload).toHaveBeenCalledWith('pos-1', 'trx-1', 'invoice.pdf');
+
+    fireEvent.click(screen.getByTestId('DownloadIcon'));
+    expect(mockDownload).toHaveBeenCalledWith('pos-1', 'trx-1', 'invoice.pdf', true);
+  });
+
   test('renders the GTIN in the product and dedicated fields with the corresponding copy values', () => {
     render(
       <RefundsTransactionsDrawer

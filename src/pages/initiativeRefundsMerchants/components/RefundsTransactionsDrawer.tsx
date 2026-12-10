@@ -16,6 +16,7 @@ import { ReasonNotesField } from "./ReasonNotesField";
 interface Props {
     open: boolean;
     isApplianceInitiative?: boolean;
+    isDecoderInitiative?: boolean;
     onClose: () => void;
     data: RefundsDrawerData | null;
     download: (pointOfSaleId: string | any, transactionId: string | any, invoiceFileName: string | any, isDownload?: boolean) => void;
@@ -90,6 +91,7 @@ const DrawerValue = ({ value, fontSize = 18, fontWeight = 600, color = "#17324D"
 export default function RefundsTransactionsDrawer({
     open,
     isApplianceInitiative = false,
+    isDecoderInitiative = false,
     onClose,
     data,
     download,
@@ -142,6 +144,8 @@ export default function RefundsTransactionsDrawer({
     const productGtin = getDisplayValue(data?.productGtin);
     const invoiceFileName = getDisplayValue(data?.invoiceFileName);
     const statusLabel = getDisplayValue(data?.statusLabel);
+    const transactionActionsDisabled =
+        disabled || data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED;
 
     return (
         <Drawer
@@ -314,6 +318,11 @@ export default function RefundsTransactionsDrawer({
                     <Chip
                         label={statusLabel}
                         color={data?.statusColor as any}
+                        variant={
+                            isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                                ? "outlined"
+                                : "filled"
+                        }
                         sx={{
                         mb: 3,
                         mt: 1,
@@ -321,7 +330,12 @@ export default function RefundsTransactionsDrawer({
                         fontWeight: 600,
                         fontSize: "14px",
                         "& .MuiChip-label": { ...ellipsisSx },
-                        backgroundColor: data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#C4DCF5" : "",
+                        borderColor: isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                            ? "rgba(0, 0, 0, 0.23)"
+                            : "",
+                        backgroundColor: isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                            ? "#fff"
+                            : data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#C4DCF5" : "",
                         color: data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#17324D" : ""
                         }}
                     />
@@ -404,7 +418,7 @@ export default function RefundsTransactionsDrawer({
                         </Box>
                     )}
 
-                {!disabled &&
+                {!transactionActionsDisabled &&
                     <RefundActionButtons
                         direction="column"
                         status={data?.rewardBatchTrxStatus as RewardBatchTrxStatus}

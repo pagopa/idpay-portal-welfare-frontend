@@ -36,6 +36,8 @@ const getBaseProps = () => ({
     label:
       status === 'TO_CHECK'
         ? 'pages.initiativeMerchantsTransactions.table.toCheck'
+        : status === 'REVOKED'
+          ? 'pages.initiativeMerchantsTransactions.table.revoked'
         : 'status.label',
     color: 'default',
   })),
@@ -85,6 +87,34 @@ describe('<RefundTransactionsFiltersBar />', () => {
     };
     rerender(<RefundTransactionsFiltersBar {...physicalProps} />);
     expect(screen.getByText('Shop Physical - RM - Via Roma 1')).toBeInTheDocument();
+  });
+
+  test('shows revoked status with a white outlined chip in filters', () => {
+    render(
+      <RefundTransactionsFiltersBar
+        {...getBaseProps()}
+        isDecoderInitiative={true}
+      />
+    );
+
+    fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
+
+    const revokedChip = screen
+      .getByText('pages.initiativeMerchantsTransactions.table.revoked')
+      .closest('.MuiChip-root');
+    expect(revokedChip).toHaveStyle({ backgroundColor: '#fff' });
+    expect(revokedChip).toHaveStyle({ borderColor: 'rgba(0, 0, 0, 0.23)' });
+    expect(revokedChip).toHaveClass('MuiChip-outlined');
+  });
+
+  test('hides revoked status from non-Decoder filter options', () => {
+    render(<RefundTransactionsFiltersBar {...getBaseProps()} />);
+
+    fireEvent.mouseDown(screen.getAllByRole('combobox')[1]);
+
+    expect(
+      screen.queryByText('pages.initiativeMerchantsTransactions.table.revoked')
+    ).not.toBeInTheDocument();
   });
 
   test('disables POS select and search input when expected', () => {
