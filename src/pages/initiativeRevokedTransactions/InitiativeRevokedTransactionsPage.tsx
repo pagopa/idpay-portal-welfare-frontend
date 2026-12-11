@@ -102,7 +102,7 @@ export default function InitiativeRevokedTransactionsPage() {
   const uploadPending = useRef(false);
   const validationAlert = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (uploadError && uploadError !== 'technicalError') {
+    if (uploadError) {
       validationAlert.current?.focus();
       validationAlert.current?.scrollIntoView?.({ block: 'nearest' });
     }
@@ -189,7 +189,7 @@ export default function InitiativeRevokedTransactionsPage() {
         >
           {t('pages.initiativeRevokedTransactions.helpLabel')}
         </Link>
-        {displayedError !== 'technicalError' && (displayedError || preview === 'error') && (
+        {(displayedError || preview === 'error') && (
           <Alert
             ref={validationAlert}
             tabIndex={-1}
@@ -281,7 +281,7 @@ export default function InitiativeRevokedTransactionsPage() {
         </Typography>
       </Paper>
       <Snackbar
-        open={(displayedError === 'technicalError' || accepted || preview === 'history') && !toastDismissed}
+        open={(accepted || preview === 'history') && !toastDismissed}
         autoHideDuration={4000}
         onClose={(_, reason) => {
           if (reason !== 'clickaway') {
@@ -291,7 +291,7 @@ export default function InitiativeRevokedTransactionsPage() {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
       >
         <Paper
-          role={displayedError === 'technicalError' ? 'alert' : 'status'}
+          role="status"
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -301,17 +301,15 @@ export default function InitiativeRevokedTransactionsPage() {
             bgcolor: 'background.paper',
             boxShadow: 3,
             borderLeft: '4px solid',
-            borderColor: displayedError === 'technicalError' ? 'error.main' : 'info.main',
+            borderColor: 'info.main',
           }}
         >
           <InfoOutlinedIcon
-            color={displayedError === 'technicalError' ? 'error' : 'info'}
+            color="info"
             fontSize="small"
           />
           <Typography variant="body2">
-            {t(displayedError === 'technicalError'
-              ? 'pages.initiativeRevokedTransactions.errors.technicalError'
-              : 'pages.initiativeRevokedTransactions.processing')}
+            {t('pages.initiativeRevokedTransactions.processing')}
           </Typography>
         </Paper>
       </Snackbar>

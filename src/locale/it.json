@@ -397,9 +397,10 @@
         "fileLimitExceeded": "Il file contiene troppe transazioni",
         "inconsistentMerchant": "Esercente non uniforme",
         "merchantNotFound": "Il nome dell’esercente indicato non è valido",
-        "technicalError": "Si è verificato un errore nel caricamento del file. Riprova."
+        "technicalError": "Si è verificato un errore"
       },
       "errorDescriptions": {
+        "technicalError": "Il caricamento del file non è andato a buon fine, riprova.",
         "invalidFormat": "È possibile caricare solo file in formato .csv",
         "emptyFile": "Assicurati che il file contenga almeno una riga di dati prima di caricarlo.",
         "invalidHeader": "I titoli presenti nel file devono corrispondere a quelli indicati nel template.",
