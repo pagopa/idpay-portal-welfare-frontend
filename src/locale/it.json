@@ -397,9 +397,10 @@
         "fileLimitExceeded": "Il file contiene troppe transazioni",
         "inconsistentMerchant": "Esercente non uniforme",
         "merchantNotFound": "Il nome dell’esercente indicato non è valido",
-        "technicalError": "Si è verificato un errore nel caricamento del file. Riprova."
+        "technicalError": "Si è verificato un errore"
       },
       "errorDescriptions": {
+        "technicalError": "Il caricamento del file non è andato a buon fine, riprova.",
         "invalidFormat": "È possibile caricare solo file in formato .csv",
         "emptyFile": "Assicurati che il file contenga almeno una riga di dati prima di caricarlo.",
         "invalidHeader": "I titoli presenti nel file devono corrispondere a quelli indicati nel template.",
@@ -413,13 +414,25 @@
       "templateHelp": "Non sai come preparare la lista?",
       "downloadTemplate": "Scarica il file di esempio",
       "historyTitle": "Storico caricamenti",
+      "historyLoading": "Caricamento storico",
+      "historyError": "Non è stato possibile caricare lo storico dei caricamenti.",
+      "retry": "Riprova",
+      "downloadErrors": "Scarica errori",
+      "downloadError": "Non è stato possibile scaricare il file. Riprova.",
+      "rowsPerPage": "Righe per pagina",
+      "of": "di",
+      "statuses": {
+        "COMPLETE": "Elaborazione completata",
+        "PARTIAL": "Elaborazione parziale",
+        "IN_PROCESS": "Elaborazione in corso"
+      },
       "exampleMerchant": "Esercente esempio",
       "emptyHistory": "Non sono ancora state segnalate delle transazioni decadute.",
       "processing": "Stiamo elaborando il file. Al termine dell’elaborazione, le transazioni caricate risulteranno decadute.",
       "columns": {
         "fileName": "Nome file",
         "requestDate": "Data richiesta",
-        "generationDate": "Data generazione",
+        "generationDate": "Data elaborazione",
         "merchant": "Insegna",
         "uploaded": "Caricate",
         "revoked": "Decadute",
@@ -1095,7 +1108,8 @@
         "consultable": "Consultabile",
         "suspended": "Da controllare",
         "approved": "Approvata",
-        "rejected": "Esclusa"
+        "rejected": "Esclusa",
+        "revoked": "Decaduta"
       },
       "drawer": {
         "trxDetail": "Dettaglio transazione",

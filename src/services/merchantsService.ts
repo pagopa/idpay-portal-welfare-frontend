@@ -4,6 +4,15 @@ import { merchantsApi } from "../api/merchantsApiClient";
 export const uploadRevokedTransactions = (initiativeId: string, file: File) =>
   merchantsApi.uploadRevokedTransactions(initiativeId, file);
 
+export const getRevokedTransactionsHistory = (initiativeId: string, page: number, size: number) =>
+  merchantsApi.getRevokedTransactionsHistory(initiativeId, page, size);
+
+export const downloadRevokedTransactionsFile = (initiativeId: string, requestId: string) =>
+  merchantsApi.downloadRevokedTransactionsFile(initiativeId, requestId);
+
+export const downloadRevokedTransactionsReport = (initiativeId: string, requestId: string) =>
+  merchantsApi.downloadRevokedTransactionsReport(initiativeId, requestId);
+
 export const uploadMerchantList = async (id: string, file: File): Promise<MerchantUpdateDTO> => merchantsApi.uploadMerchantList(id, file);
 
 export const getMerchantList = async (

@@ -4,7 +4,7 @@ test('serializes the revoked CSV as a binary multipart file with its original na
   const http = new HttpClient();
   const api = new Api(http);
   const request = jest.spyOn(http.instance, 'request').mockResolvedValue({ data: { status: 'IN_PROCESS' } });
-  const content = 'CodiceVoucher;IdTransazione;IdEsercente\nvoucher;transaction;merchant';
+  const content = 'IdTransazione;IdEsercente;CodiceVoucher\ntransaction;merchant;voucher';
   const file = new File([content], 'transactions.csv', { type: 'text/csv' });
 
   await api.initiatives.uploadFileProcessingRequest(

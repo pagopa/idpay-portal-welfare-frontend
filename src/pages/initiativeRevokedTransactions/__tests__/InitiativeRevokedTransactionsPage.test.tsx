@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route } from 'react-router-dom';
 import InitiativeRevokedTransactionsPage from '../InitiativeRevokedTransactionsPage';
 import { uploadRevokedTransactions } from '../../../services/merchantsService';
 
-jest.mock('../../../services/merchantsService', () => ({ uploadRevokedTransactions: jest.fn() }));
+jest.mock('../../../services/merchantsService', () => ({
+  uploadRevokedTransactions: jest.fn(),
+  getRevokedTransactionsHistory: jest.fn(),
+}));
 const mockUpload = uploadRevokedTransactions as jest.Mock;
 
 jest.mock('react-i18next', () => ({
@@ -47,6 +50,7 @@ const renderPage = (search = '') =>
 
 describe('Revoked transactions static page', () => {
   beforeEach(() => {
+    jest.requireMock('../../../services/merchantsService').getRevokedTransactionsHistory.mockResolvedValue({ fileProcessingRequests: [], totalElements: 0 });
     URL.createObjectURL = jest.fn(() => 'blob:revoked-transactions-template');
     URL.revokeObjectURL = jest.fn();
   });
@@ -62,11 +66,36 @@ describe('Revoked transactions static page', () => {
     });
     expect(blob.type).toBe('text/csv');
     const [headers, example] = content.split('\n').map((row) => row.split(';'));
-    expect(headers).toEqual(['CodiceVoucher', 'IdTransazione', 'IdEsercente']);
+    expect(headers).toEqual(['IdTransazione', 'IdEsercente', 'CodiceVoucher']);
     expect(example).toHaveLength(headers.length);
-    expect(example[2]).toBeTruthy();
+    expect(example).toEqual(['11111111-2222-3333-4444-555555555555_BARCODE_0000000000000', '22222222-3333-4444-5555-666666666666', 'a1aaaaa1']);
     unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:revoked-transactions-template');
+  });
+
+  test('refreshes history after each successful upload and displays the new request', async () => {
+    const history = jest.requireMock('../../../services/merchantsService').getRevokedTransactionsHistory;
+    renderPage();
+    await waitFor(() => expect(history).toHaveBeenCalledTimes(1));
+
+    for (const name of ['first.csv', 'second.csv']) {
+      let acceptUpload!: (value: object) => void;
+      mockUpload.mockImplementationOnce(() => new Promise((resolve) => { acceptUpload = resolve; }));
+      const previousCalls = history.mock.calls.length;
+      fireEvent.change(screen.getByLabelText('Seleziona elenco transazioni decadute'), {
+        target: { files: [new File(['IdTransazione;IdEsercente;CodiceVoucher\ntransaction;merchant;voucher'], name)] },
+      });
+      await waitFor(() => expect(mockUpload).toHaveBeenCalledTimes(previousCalls));
+      expect(history).toHaveBeenCalledTimes(previousCalls);
+      history.mockResolvedValueOnce({
+        fileProcessingRequests: [{ id: name, requestFileName: name, status: 'IN_PROCESS' }],
+        totalElements: 1,
+      });
+      await act(async () => { acceptUpload({ status: 'IN_PROCESS' }); });
+      expect(await screen.findByRole('button', { name })).toBeInTheDocument();
+      expect(history).toHaveBeenCalledTimes(previousCalls + 1);
+      expect(history).toHaveBeenLastCalledWith('decoder', 0, 10);
+    }
   });
 
   test('uploads the original file and shows processing feedback after acceptance', async () => {
@@ -76,9 +105,9 @@ describe('Revoked transactions static page', () => {
     expect(downloadLink).toHaveAttribute('href', 'blob:revoked-transactions-template');
     expect(downloadLink).toHaveAttribute('download', 'Decadute_template.csv');
     const input = screen.getByLabelText('Seleziona elenco transazioni decadute');
-    const file = new File(['CodiceVoucher;IdTransazione;IdEsercente\nvoucher;transaction;merchant'], 'transazioni.csv');
+    const file = new File(['IdTransazione;IdEsercente;CodiceVoucher\ntransaction;merchant;voucher'], 'transazioni.csv');
     fireEvent.change(input, { target: { files: [file] } });
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(within(screen.getByRole('status', { name: 'Caricamento in corso' })).getByRole('progressbar')).toBeInTheDocument();
     await waitFor(() => expect(mockUpload).toHaveBeenCalledWith('decoder', file));
     await screen.findByText(/Stiamo elaborando il file/);
     expect(screen.getByRole('status').closest('.MuiSnackbar-root')).toBeInTheDocument();
@@ -103,7 +132,7 @@ describe('Revoked transactions static page', () => {
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
-  test.each(['   \r\n', 'CodiceVoucher;IdTransazione;IdEsercente', '\uFEFFCodiceVoucher;IdTransazione;IdEsercente\r\n ; ; \r\n']) (
+  test.each(['   \r\n', 'IdTransazione;IdEsercente;CodiceVoucher', '\uFEFFIdTransazione;IdEsercente;CodiceVoucher\r\n ; ; \r\n']) (
     'blocks CSV content without transactions: %s', async (content) => {
       renderPage();
       fireEvent.change(screen.getByLabelText('Seleziona elenco transazioni decadute'), {
@@ -144,8 +173,8 @@ describe('Revoked transactions static page', () => {
       response: { data: { code: 'FILE_PROCESSING_INVALID_HEADER', message: "L'intestazione del file non e' coerente al template" } },
     });
     renderPage();
-    const content = count === 0 ? '' : ['CodiceVoucher;IdTransazione;IdEsercente',
-      ...Array.from({ length: Number(count) }, (_, index) => `voucher${index};transaction${index};merchant`)].join('\n');
+    const content = count === 0 ? '' : ['IdTransazione;IdEsercente;CodiceVoucher',
+      ...Array.from({ length: Number(count) }, (_, index) => `transaction${index};merchant;voucher${index}`)].join('\n');
     const file = new File([content], 'transactions.csv', { type: 'text/csv' });
     const files = [file];
     const input = screen.getByLabelText('Seleziona elenco transazioni decadute');
@@ -171,8 +200,8 @@ describe('Revoked transactions static page', () => {
   test.each([100, 101, 10_000, 10_001])('checks the transaction limit for %s rows on drop', async (count) => {
     mockUpload.mockResolvedValue({ status: 'IN_PROCESS' });
     renderPage();
-    const content = ['CodiceVoucher;IdTransazione;IdEsercente',
-      ...Array.from({ length: count }, (_, index) => `voucher${index};"transaction\r\n${index}";merchant`),
+    const content = ['IdTransazione;IdEsercente;CodiceVoucher',
+      ...Array.from({ length: count }, (_, index) => `"transaction\r\n${index}";merchant;voucher${index}`),
       '', ''].join('\r\n');
     const file = new File([content], 'transactions.csv');
     fireEvent.drop(screen.getByLabelText('Seleziona elenco transazioni decadute').closest('label')!, {
@@ -200,8 +229,8 @@ describe('Revoked transactions static page', () => {
     ['FILE_PROCESSING_FILE_LIMIT_EXCEEDED', 'Il file contiene troppe transazioni'],
     ['FILE_PROCESSING_INCONSISTENT_MERCHANT_ID', 'Esercente non uniforme'],
     ['FILE_PROCESSING_MERCHANT_NOT_FOUND', 'Il nome dell’esercente indicato non è valido'],
-    ['FILE_PROCESSING_TECHNICAL_ERROR', 'Si è verificato un errore nel caricamento del file. Riprova.'],
-    ['UNKNOWN', 'Si è verificato un errore nel caricamento del file. Riprova.'],
+    ['FILE_PROCESSING_TECHNICAL_ERROR', 'Si è verificato un errore'],
+    ['UNKNOWN', 'Si è verificato un errore'],
   ])('handles %s from a dropped CSV and allows retry', async (code, message) => {
     mockUpload.mockRejectedValue({ isAxiosError: true, response: { data: { code } } });
     renderPage();
@@ -223,7 +252,7 @@ describe('Revoked transactions static page', () => {
   test('shows the loading preview', () => {
     renderPage('?preview=loading');
     expect(screen.getByRole('status', { name: 'Caricamento in corso' })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(within(screen.getByRole('status', { name: 'Caricamento in corso' })).getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -232,7 +261,7 @@ describe('Revoked transactions static page', () => {
       renderPage(`?preview=error&error=${error}`);
       const translations = jest.requireActual('../../../locale/it.json').pages.initiativeRevokedTransactions;
       expect(screen.getByRole('alert')).toHaveTextContent(translations.errors[error]);
-      if (error !== 'technicalError') {
+      {
         expect(screen.getByRole('alert')).toHaveTextContent(translations.errorDescriptions[error]);
       }
       expect(mockUpload).not.toHaveBeenCalled();
@@ -246,11 +275,11 @@ describe('Revoked transactions static page', () => {
       target: { files: [new File(['header\nrow'], 'transactions.csv')] },
     });
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Si è verificato un errore nel caricamento del file. Riprova.'
+      'Si è verificato un errore'
     );
   });
 
-  test.each(['?preview=error&error=technicalError', '?preview=history'])(
+  test.each(['?preview=history'])(
     'automatically dismisses the toast after four seconds for %s', (search) => {
     jest.useFakeTimers();
     try {
@@ -265,6 +294,20 @@ describe('Revoked transactions static page', () => {
     }
   });
 
+  test('keeps the generic error inline after four seconds', () => {
+    jest.useFakeTimers();
+    try {
+      renderPage('?preview=error&error=technicalError');
+      act(() => { jest.advanceTimersByTime(4300); });
+      const alert = screen.getByRole('alert');
+      expect(alert).toBeVisible();
+      expect(alert).toHaveTextContent('Il caricamento del file non è andato a buon fine, riprova.');
+      expect(alert.closest('.MuiSnackbar-root')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test('prevents a second upload while validation is pending', async () => {
     let accept: (value: object) => void = () => undefined;
     mockUpload.mockImplementation(() => new Promise((resolve) => { accept = resolve; }));
@@ -273,7 +316,7 @@ describe('Revoked transactions static page', () => {
     const label = input.closest('label')!;
     const file = new File(['header\nrow'], 'transactions.csv');
     fireEvent.drop(label, { dataTransfer: { files: [file] } });
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(within(screen.getByRole('status', { name: 'Caricamento in corso' })).getByRole('progressbar')).toBeInTheDocument();
     expect(screen.queryByLabelText('Seleziona elenco transazioni decadute')).not.toBeInTheDocument();
     await waitFor(() => expect(mockUpload).toHaveBeenCalledTimes(1));
     accept({ status: 'IN_PROCESS' });
