@@ -30,6 +30,8 @@ import {
   GetAvailableRewardBatchMonthsData,
   UploadFileProcessingRequestRequestTypeEnum,
   UploadFileProcessingRequestData,
+  RequestTypeEnum,
+  DirectionEnum,
 } from './generated/merchants/apiClient';
 import { handleUnauthorizedError } from './swaggerApiClientUtils';
 
@@ -75,6 +77,18 @@ const toSwaggerTransactionDecisionRequest = (
 });
 
 export const merchantsApi = {
+  getRevokedTransactionsHistory: (initiativeId: string, page: number, size: number) =>
+    execute(() => api.initiatives.getFileProcessingRequests({
+      initiativeId, page, size, requestType: RequestTypeEnum.TRANSACTIONS_REVOKE,
+      sort: 'requestDate', direction: DirectionEnum.DESC,
+    })),
+
+  downloadRevokedTransactionsFile: (initiativeId: string, requestId: string) =>
+    execute(() => api.initiatives.downloadFileProcessingRequestFile({ initiativeId, requestId })),
+
+  downloadRevokedTransactionsReport: (initiativeId: string, requestId: string) =>
+    execute(() => api.initiatives.downloadFileProcessingReportFile({ initiativeId, requestId })),
+
   uploadRevokedTransactions: async (
     initiativeId: string,
     file: File
