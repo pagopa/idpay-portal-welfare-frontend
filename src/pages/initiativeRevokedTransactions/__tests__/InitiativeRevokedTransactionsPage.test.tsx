@@ -229,8 +229,8 @@ describe('Revoked transactions static page', () => {
     ['FILE_PROCESSING_FILE_LIMIT_EXCEEDED', 'Il file contiene troppe transazioni'],
     ['FILE_PROCESSING_INCONSISTENT_MERCHANT_ID', 'Esercente non uniforme'],
     ['FILE_PROCESSING_MERCHANT_NOT_FOUND', 'Il nome dell’esercente indicato non è valido'],
-    ['FILE_PROCESSING_TECHNICAL_ERROR', 'Si è verificato un errore nel caricamento del file. Riprova.'],
-    ['UNKNOWN', 'Si è verificato un errore nel caricamento del file. Riprova.'],
+    ['FILE_PROCESSING_TECHNICAL_ERROR', 'Si è verificato un errore'],
+    ['UNKNOWN', 'Si è verificato un errore'],
   ])('handles %s from a dropped CSV and allows retry', async (code, message) => {
     mockUpload.mockRejectedValue({ isAxiosError: true, response: { data: { code } } });
     renderPage();
@@ -261,7 +261,7 @@ describe('Revoked transactions static page', () => {
       renderPage(`?preview=error&error=${error}`);
       const translations = jest.requireActual('../../../locale/it.json').pages.initiativeRevokedTransactions;
       expect(screen.getByRole('alert')).toHaveTextContent(translations.errors[error]);
-      if (error !== 'technicalError') {
+      {
         expect(screen.getByRole('alert')).toHaveTextContent(translations.errorDescriptions[error]);
       }
       expect(mockUpload).not.toHaveBeenCalled();
@@ -275,11 +275,11 @@ describe('Revoked transactions static page', () => {
       target: { files: [new File(['header\nrow'], 'transactions.csv')] },
     });
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Si è verificato un errore nel caricamento del file. Riprova.'
+      'Si è verificato un errore'
     );
   });
 
-  test.each(['?preview=error&error=technicalError', '?preview=history'])(
+  test.each(['?preview=history'])(
     'automatically dismisses the toast after four seconds for %s', (search) => {
     jest.useFakeTimers();
     try {
@@ -289,6 +289,20 @@ describe('Revoked transactions static page', () => {
       act(() => { jest.advanceTimersByTime(4000); });
       act(() => { jest.advanceTimersByTime(300); });
       expect(screen.queryByRole(role)).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('keeps the generic error inline after four seconds', () => {
+    jest.useFakeTimers();
+    try {
+      renderPage('?preview=error&error=technicalError');
+      act(() => { jest.advanceTimersByTime(4300); });
+      const alert = screen.getByRole('alert');
+      expect(alert).toBeVisible();
+      expect(alert).toHaveTextContent('Il caricamento del file non è andato a buon fine, riprova.');
+      expect(alert.closest('.MuiSnackbar-root')).toBeNull();
     } finally {
       jest.useRealTimers();
     }
