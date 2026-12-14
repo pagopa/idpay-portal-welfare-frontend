@@ -1193,12 +1193,12 @@
         "errorDescription": "Devi verificare almeno il {{percentage}}% delle transazioni prima di validare il lotto.\nCompleta i controlli mancanti per procedere.",
         "confirm": "Conferma",
         "L1": {
-          "title": "Hai completato i controlli?",
-          "description": "Confermando, l’incarico passerà al livello L2 se hai verificato almeno il {{percentage}}% delle transazioni."
+          "title": "Sei sicuro di aver completato i controlli?",
+          "description": "Hai verificato almeno il {{percentage}}% delle transazioni. Confermando, l'incarico passerà al livello L2."
         },
         "L2": {
           "title": "Sei sicuro di aver completato i controlli?",
-          "description": "Confermando, l’incarico passerà al livello L3."
+          "description": "Hai verificato almeno il {{percentage}}% delle transazioni. Confermando, l'incarico passerà al livello L3."
         },
         "L3": {
           "title": "Hai terminato i controlli?",
