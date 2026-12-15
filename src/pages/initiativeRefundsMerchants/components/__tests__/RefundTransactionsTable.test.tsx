@@ -119,7 +119,7 @@ describe('<RefundTransactionsTable />', () => {
       ],
       posList: [
         { id: 'online-no-website', type: TypeEnum.ONLINE, website: '' },
-        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: 15, province: 'PA' },
+        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: '15', province: 'PA' },
       ],
       disabled: true,
     };
