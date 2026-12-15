@@ -3,7 +3,7 @@ import React from 'react';
 import { RewardBatchTrxStatus as RewardBatchTrxStatusEnum } from '../../../../api/generated/merchants/apiClient';
 import { useRefundTransactionsPage } from '../useRefundTransactionsPage';
 
-const mockTranslate = (key: string) => key;
+let mockTranslate = (key: string) => key;
 const mockReplace = jest.fn();
 const mockSetAlert = jest.fn();
 const mockSetLoading = jest.fn();
@@ -127,6 +127,7 @@ const batchMock = {
 describe('useRefundTransactionsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockTranslate = (key) => key;
     Object.keys(hookResult).forEach((key) => delete hookResult[key]);
     window.scrollTo = jest.fn();
 
@@ -237,6 +238,32 @@ describe('useRefundTransactionsPage', () => {
     expect(hookResult.restored).toBe(true);
     expect(hookResult.rows).toHaveLength(1);
     expect(hookResult.iban).toBe('IT60X0542811101000000123456');
+  });
+
+  test('remaps row labels when translations change without reloading transaction data', async () => {
+    const { rerender } = render(<HookWrapper />);
+
+    await waitFor(() => {
+      expect(hookResult.rows[0].statusLabel).toBe(
+        'pages.initiativeMerchantsTransactions.table.toCheck'
+      );
+      expect(mockGetMerchantTransactionsProcessed).toHaveBeenCalled();
+      expect(mockGetMerchantDetail).toHaveBeenCalled();
+    });
+
+    const transactionsCalls = mockGetMerchantTransactionsProcessed.mock.calls.length;
+    const merchantDetailCalls = mockGetMerchantDetail.mock.calls.length;
+    mockTranslate = (key) => `translated:${key}`;
+
+    rerender(<HookWrapper />);
+
+    await waitFor(() => {
+      expect(hookResult.rows[0].statusLabel).toBe(
+        'translated:pages.initiativeMerchantsTransactions.table.toCheck'
+      );
+    });
+    expect(mockGetMerchantTransactionsProcessed).toHaveBeenCalledTimes(transactionsCalls);
+    expect(mockGetMerchantDetail).toHaveBeenCalledTimes(merchantDetailCalls);
   });
 
   test('sanitizes search value based on selected search type', async () => {
