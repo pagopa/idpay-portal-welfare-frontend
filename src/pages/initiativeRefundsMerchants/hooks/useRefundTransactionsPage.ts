@@ -120,7 +120,7 @@ export const useRefundTransactionsPage = (
   const [pageSize, setPageSize] = useState(10);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-  const [rows, setRows] = useState<Array<TrxItem>>([]);
+  const [transactions, setTransactions] = useState<Array<MerchantTransactionProcessedDTO>>([]);
   const [iban, setIban] = useState<string>('');
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [lockedStatus, setLockedStatus] = useState<RewardBatchTrxStatus | null>(null);
@@ -157,24 +157,6 @@ export const useRefundTransactionsPage = (
     (draftStatusFilter === '' || draftStatusFilter === statusFilter) &&
     (draftPosFilter === '' || draftPosFilter === posFilter) &&
     (draftSearchValue === '' || draftSearchValue === searchValue);
-
-  const sameStatusRows = useMemo(() => {
-    if (!lockedStatus) {
-      return [];
-    }
-    return rows.filter(
-      (row) =>
-        row.status === lockedStatus &&
-        (!isDecoderInitiative || row.status !== RewardBatchTrxStatus.REVOKED)
-    );
-  }, [rows, lockedStatus, isDecoderInitiative]);
-
-  const allSameStatusSelected = useMemo(() => {
-    if (sameStatusRows.length === 0) {
-      return false;
-    }
-    return sameStatusRows.every((row) => selectedRows.has(row.id));
-  }, [sameStatusRows, selectedRows]);
 
   const checksPercentage = useMemo(() => {
     if (batch && batch.numberOfTransactions > 0 && batch.numberOfTransactionsElaborated > 0) {
@@ -256,13 +238,11 @@ export const useRefundTransactionsPage = (
       case RewardBatchTrxStatus.REJECTED:
         return { label: t('pages.initiativeMerchantsTransactions.table.rejected'), color: 'error' };
       case RewardBatchTrxStatus.REVOKED:
-        return isDecoderInitiative
-          ? { label: t('pages.initiativeMerchantsTransactions.table.revoked'), color: 'default' }
-          : { label: '-', color: 'default' };
+        return { label: t('pages.initiativeMerchantsTransactions.table.revoked'), color: 'default' };
       default:
         return { label: '-', color: 'default' };
     }
-  }, [t, isDecoderInitiative]);
+  }, [t]);
 
   const mapTransactionToRow = useCallback((transaction: MerchantTransactionProcessedDTO): TrxItem => {
     const uiStatus = mapTransactionStatus(transaction.rewardBatchTrxStatus);
@@ -281,6 +261,27 @@ export const useRefundTransactionsPage = (
       status: transaction.rewardBatchTrxStatus,
     };
   }, [mapTransactionStatus]);
+
+  const rows = useMemo(
+    () => transactions.map((transaction) => mapTransactionToRow(transaction)),
+    [transactions, mapTransactionToRow]
+  );
+
+  const sameStatusRows = useMemo(() => {
+    if (!lockedStatus) {
+      return [];
+    }
+    return rows.filter(
+      (row) => row.status === lockedStatus && row.status !== RewardBatchTrxStatus.REVOKED
+    );
+  }, [rows, lockedStatus]);
+
+  const allSameStatusSelected = useMemo(() => {
+    if (sameStatusRows.length === 0) {
+      return false;
+    }
+    return sameStatusRows.every((row) => selectedRows.has(row.id));
+  }, [sameStatusRows, selectedRows]);
 
   const fetchTransactionsTableData = useCallback(async (initiativeId: string) => {
     if (!batch?.merchantId) {
@@ -310,7 +311,7 @@ export const useRefundTransactionsPage = (
       .then(([transactionsResponse, merchantDetailsResponse]) => {
         setTotalElements(transactionsResponse.totalElements);
         setTotalPages(transactionsResponse.totalPages);
-        setRows(transactionsResponse.content.map((transaction) => mapTransactionToRow(transaction)));
+        setTransactions(transactionsResponse.content);
         if (merchantDetailsResponse.iban) {
           setIban(merchantDetailsResponse.iban);
         }
@@ -328,7 +329,6 @@ export const useRefundTransactionsPage = (
     searchValue,
     statusFilter,
     posFilter,
-    mapTransactionToRow,
   ]);
 
   useEffect(() => {
@@ -461,7 +461,7 @@ export const useRefundTransactionsPage = (
   };
 
   const handleRowCheckbox = (rowId: string, rowStatus?: RewardBatchTrxStatus) => {
-    if (!rowStatus || (isDecoderInitiative && rowStatus === RewardBatchTrxStatus.REVOKED)) {
+    if (!rowStatus || rowStatus === RewardBatchTrxStatus.REVOKED) {
       return;
     }
     setSelectedRows((prev) => {
@@ -482,7 +482,7 @@ export const useRefundTransactionsPage = (
   };
 
   const handleHeaderCheckbox = () => {
-    if (!lockedStatus || (isDecoderInitiative && lockedStatus === RewardBatchTrxStatus.REVOKED)) {
+    if (!lockedStatus || lockedStatus === RewardBatchTrxStatus.REVOKED) {
       return;
     }
 

@@ -119,7 +119,7 @@ describe('<RefundTransactionsTable />', () => {
       ],
       posList: [
         { id: 'online-no-website', type: TypeEnum.ONLINE, website: '' },
-        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: 15, province: 'PA' },
+        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: '15', province: 'PA' },
       ],
       disabled: true,
     };
@@ -169,7 +169,6 @@ describe('<RefundTransactionsTable />', () => {
   test('disables selection for revoked transactions while keeping invoice access available', () => {
     const props = {
       ...getBaseProps(),
-      isDecoderInitiative: true,
       totalElements: 1,
       rows: [
         getRow({
@@ -192,18 +191,5 @@ describe('<RefundTransactionsTable />', () => {
 
     fireEvent.click(screen.getByText('invoice.pdf'));
     expect(props.downloadInvoice).toHaveBeenCalledWith('pos-1', 't-1', 'invoice.pdf');
-  });
-
-  test('does not apply revoked styling or selection restrictions outside Decoder', () => {
-    const props = {
-      ...getBaseProps(),
-      totalElements: 1,
-      rows: [getRow({ status: RewardBatchTrxStatusEnum.REVOKED, statusLabel: '-' })],
-    };
-    const { container } = render(<RefundTransactionsTable {...props} />);
-
-    const revokedChip = container.querySelector('.MuiChip-root');
-    expect(revokedChip).not.toHaveClass('MuiChip-outlined');
-    expect(screen.getByRole('checkbox')).not.toBeDisabled();
   });
 });

@@ -113,23 +113,22 @@ const RefundTransactionsFiltersBar = ({
       >
         {statusFilterOptions.map((status) => {
           const mapped = mapTransactionStatus(status);
-          const isRevokedDecoderStatus =
-            isDecoderInitiative && status === RewardBatchTrxStatus.REVOKED;
+          const isRevokedStatus = status === RewardBatchTrxStatus.REVOKED;
           return (
             <MenuItem key={status} value={status} sx={{ display: 'flex', alignItems: 'center' }}>
               <Chip
                 label={mapped.label}
                 color={mapped.color as any}
-                variant={isRevokedDecoderStatus ? 'outlined' : 'filled'}
+                variant={isRevokedStatus ? 'outlined' : 'filled'}
                 size="small"
                 sx={{
                   cursor: 'pointer',
                   fontSize: 14,
                   '& .MuiChip-label': { whiteSpace: 'nowrap' },
                   borderColor:
-                    isRevokedDecoderStatus ? 'rgba(0, 0, 0, 0.23)' : '',
+                    isRevokedStatus ? 'rgba(0, 0, 0, 0.23)' : '',
                   backgroundColor:
-                    isRevokedDecoderStatus
+                    isRevokedStatus
                       ? '#fff'
                       : mapped.label === t('pages.initiativeMerchantsTransactions.table.toCheck')
                         ? '#C4DCF5'
