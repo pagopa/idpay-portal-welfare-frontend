@@ -11,7 +11,6 @@ import { RoleErrorModal } from './RoleErrorModal';
 type Props = {
   minimumChecksPercentage?: number;
   isApplianceInitiative?: boolean;
-  isDecoderInitiative?: boolean;
   openDrawer: boolean;
   handleCloseDrawer: () => void;
   selectedTransaction: RefundsDrawerData | null;
@@ -50,7 +49,6 @@ type Props = {
 const RefundTransactionsOverlays = ({
   minimumChecksPercentage = getMinimumChecksPercentage(''),
   isApplianceInitiative = false,
-  isDecoderInitiative = false,
   openDrawer,
   handleCloseDrawer,
   selectedTransaction,
@@ -78,7 +76,6 @@ const RefundTransactionsOverlays = ({
   <>
     <RefundsTransactionsDrawer
       isApplianceInitiative={isApplianceInitiative}
-      isDecoderInitiative={isDecoderInitiative}
       open={openDrawer}
       onClose={handleCloseDrawer}
       data={selectedTransaction}

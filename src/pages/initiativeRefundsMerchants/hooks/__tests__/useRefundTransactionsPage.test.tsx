@@ -494,7 +494,7 @@ describe('useRefundTransactionsPage', () => {
       ],
     });
 
-    render(<HookWrapper isDecoderInitiative={true} />);
+    render(<HookWrapper />);
     await waitFor(() => expect(hookResult.rows).toHaveLength(2));
 
     act(() => {
@@ -515,44 +515,6 @@ describe('useRefundTransactionsPage', () => {
     expect(mockApproveTrx).not.toHaveBeenCalled();
     expect(mockSuspendTrx).not.toHaveBeenCalled();
     expect(mockRejectTrx).not.toHaveBeenCalled();
-  });
-
-  test('keeps revoked transactions selectable outside Decoder', async () => {
-    mockGetMerchantTransactionsProcessed.mockResolvedValue({
-      totalElements: 2,
-      totalPages: 1,
-      content: [
-        {
-          trxId: 'trx-revoked',
-          rewardBatchTrxStatus: RewardBatchTrxStatusEnum.REVOKED,
-          pointOfSaleId: 'pos-1',
-        },
-        {
-          trxId: 'trx-revoked-2',
-          rewardBatchTrxStatus: RewardBatchTrxStatusEnum.REVOKED,
-          pointOfSaleId: 'pos-1',
-        },
-      ],
-    });
-
-    render(<HookWrapper />);
-    await waitFor(() => expect(hookResult.rows).toHaveLength(2));
-
-    expect(hookResult.mapTransactionStatus(RewardBatchTrxStatusEnum.REVOKED)).toEqual({
-      label: '-',
-      color: 'default',
-    });
-
-    act(() => {
-      hookResult.handleRowCheckbox('trx-revoked', RewardBatchTrxStatusEnum.REVOKED);
-    });
-    expect(hookResult.selectedRows).toEqual(new Set(['trx-revoked']));
-    expect(hookResult.lockedStatus).toBe(RewardBatchTrxStatusEnum.REVOKED);
-
-    await act(async () => {
-      await hookResult.handleRefundAction('approve', ['trx-revoked']);
-    });
-    expect(mockApproveTrx).not.toHaveBeenCalled();
   });
 
   test('clears the locked status when the last selected row is unchecked', async () => {

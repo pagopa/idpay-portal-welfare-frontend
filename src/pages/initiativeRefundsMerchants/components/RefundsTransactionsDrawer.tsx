@@ -16,7 +16,6 @@ import { ReasonNotesField } from "./ReasonNotesField";
 interface Props {
     open: boolean;
     isApplianceInitiative?: boolean;
-    isDecoderInitiative?: boolean;
     onClose: () => void;
     data: RefundsDrawerData | null;
     download: (pointOfSaleId: string | any, transactionId: string | any, invoiceFileName: string | any, isDownload?: boolean) => void;
@@ -91,7 +90,6 @@ const DrawerValue = ({ value, fontSize = 18, fontWeight = 600, color = "#17324D"
 export default function RefundsTransactionsDrawer({
     open,
     isApplianceInitiative = false,
-    isDecoderInitiative = false,
     onClose,
     data,
     download,
@@ -319,7 +317,7 @@ export default function RefundsTransactionsDrawer({
                         label={statusLabel}
                         color={data?.statusColor as any}
                         variant={
-                            isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                            data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
                                 ? "outlined"
                                 : "filled"
                         }
@@ -330,10 +328,10 @@ export default function RefundsTransactionsDrawer({
                         fontWeight: 600,
                         fontSize: "14px",
                         "& .MuiChip-label": { ...ellipsisSx },
-                        borderColor: isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                        borderColor: data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
                             ? "rgba(0, 0, 0, 0.23)"
                             : "",
-                        backgroundColor: isDecoderInitiative && data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                        backgroundColor: data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
                             ? "#fff"
                             : data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#C4DCF5" : "",
                         color: data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#17324D" : ""
