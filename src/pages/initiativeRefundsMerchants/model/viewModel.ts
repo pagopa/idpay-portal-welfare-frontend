@@ -137,7 +137,6 @@ export const buildRefundTransactionsBindings = (
   },
   tableProps: {
     t: viewModel.t,
-    isDecoderInitiative,
     rows: viewModel.rows,
     totalElements: viewModel.totalElements,
     lockedStatus: viewModel.lockedStatus,
@@ -163,7 +162,6 @@ export const buildRefundTransactionsBindings = (
   overlaysProps: {
     minimumChecksPercentage: getMinimumChecksPercentage(initiativeName),
     isApplianceInitiative: isApplianceBonusInitiative(initiativeName, initiativeId),
-    isDecoderInitiative,
     openDrawer: viewModel.openDrawer,
     handleCloseDrawer: viewModel.handleCloseDrawer,
     selectedTransaction: viewModel.selectedTransaction,

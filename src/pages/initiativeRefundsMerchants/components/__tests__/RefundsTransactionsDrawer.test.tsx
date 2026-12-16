@@ -125,7 +125,6 @@ describe('<RefundsTransactionsDrawer />', () => {
     render(
       <RefundsTransactionsDrawer
         open={true}
-        isDecoderInitiative={true}
         onClose={mockOnClose}
         data={{
           ...baseData,

@@ -36,7 +36,6 @@ const twoLineCellSx = {
 
 type Props = {
   t: (key: string) => string;
-  isDecoderInitiative?: boolean;
   rows: Array<TrxItem>;
   totalElements: number;
   lockedStatus: RewardBatchTrxStatus | null;
@@ -62,7 +61,6 @@ type Props = {
 
 const RefundTransactionsTable = ({
   t,
-  isDecoderInitiative = false,
   rows,
   totalElements,
   lockedStatus,
@@ -196,10 +194,9 @@ const RefundTransactionsTable = ({
 
         <TableBody sx={{ backgroundColor: '#FFFFFF' }}>
           {rows.map((row) => {
-            const isRevokedDecoderTransaction =
-              isDecoderInitiative && row.status === RewardBatchTrxStatus.REVOKED;
+            const isRevokedTransaction = row.status === RewardBatchTrxStatus.REVOKED;
             const isRowSelectionDisabled =
-              isRevokedDecoderTransaction ||
+              isRevokedTransaction ||
               (lockedStatus !== null && row.status !== lockedStatus);
             const isChecked = selectedRows.has(row.id);
 
@@ -255,7 +252,7 @@ const RefundTransactionsTable = ({
                   <Chip
                     label={row.statusLabel}
                     color={row.statusColor as any}
-                    variant={isRevokedDecoderTransaction ? 'outlined' : 'filled'}
+                    variant={isRevokedTransaction ? 'outlined' : 'filled'}
                     sx={{
                       fontSize: '14px',
                       maxWidth: '100%',
@@ -264,9 +261,9 @@ const RefundTransactionsTable = ({
                       py: 0.5,
                       '& .MuiChip-label': { ...twoLineCellSx, textAlign: 'center' },
                       borderColor:
-                        isRevokedDecoderTransaction ? 'rgba(0, 0, 0, 0.23)' : '',
+                        isRevokedTransaction ? 'rgba(0, 0, 0, 0.23)' : '',
                       backgroundColor:
-                        isRevokedDecoderTransaction
+                        isRevokedTransaction
                           ? '#fff'
                           : row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck')
                             ? '#C4DCF5'
