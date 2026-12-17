@@ -171,7 +171,11 @@ const RefundTransactionsTable = ({
           <TableRow>
             <TableCell sx={{ width: 64, p: 1 }}>
               {lockedStatus && sameStatusRowsLength > 0 && (
-                <Checkbox disabled={disabled} checked={allSameStatusSelected} onChange={handleHeaderCheckbox} />
+                <Checkbox
+                  disabled={disabled}
+                  checked={allSameStatusSelected}
+                  onChange={handleHeaderCheckbox}
+                />
               )}
             </TableCell>
             <TableCell>{t('pages.initiativeMerchantsTransactions.table.invoice')}</TableCell>
@@ -190,7 +194,10 @@ const RefundTransactionsTable = ({
 
         <TableBody sx={{ backgroundColor: '#FFFFFF' }}>
           {rows.map((row) => {
-            const isRowSelectionDisabled = lockedStatus !== null && row.status !== lockedStatus;
+            const isRevokedTransaction = row.status === RewardBatchTrxStatus.REVOKED;
+            const isRowSelectionDisabled =
+              isRevokedTransaction ||
+              (lockedStatus !== null && row.status !== lockedStatus);
             const isChecked = selectedRows.has(row.id);
 
             return (
@@ -245,6 +252,7 @@ const RefundTransactionsTable = ({
                   <Chip
                     label={row.statusLabel}
                     color={row.statusColor as any}
+                    variant={isRevokedTransaction ? 'outlined' : 'filled'}
                     sx={{
                       fontSize: '14px',
                       maxWidth: '100%',
@@ -252,7 +260,14 @@ const RefundTransactionsTable = ({
                       minHeight: 32,
                       py: 0.5,
                       '& .MuiChip-label': { ...twoLineCellSx, textAlign: 'center' },
-                      backgroundColor: row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#C4DCF5' : '',
+                      borderColor:
+                        isRevokedTransaction ? 'rgba(0, 0, 0, 0.23)' : '',
+                      backgroundColor:
+                        isRevokedTransaction
+                          ? '#fff'
+                          : row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck')
+                            ? '#C4DCF5'
+                            : '',
                       color: row.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? '#17324D' : '',
                     }}
                   />

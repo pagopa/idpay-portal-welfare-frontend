@@ -119,7 +119,7 @@ describe('<RefundTransactionsTable />', () => {
       ],
       posList: [
         { id: 'online-no-website', type: TypeEnum.ONLINE, website: '' },
-        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: 15, province: 'PA' },
+        { id: 'physical', type: TypeEnum.PHYSICAL, address: 'Via Libertà', streetNumber: '15', province: 'PA' },
       ],
       disabled: true,
     };
@@ -164,5 +164,32 @@ describe('<RefundTransactionsTable />', () => {
     fireEvent.click(container.querySelectorAll('[data-testid="ChevronLeftIcon"]')[0] as Element);
     fireEvent.click(container.querySelectorAll('[data-testid="ChevronRightIcon"]')[1] as Element);
     expect(props.setPage).not.toHaveBeenCalled();
+  });
+
+  test('disables selection for revoked transactions while keeping invoice access available', () => {
+    const props = {
+      ...getBaseProps(),
+      totalElements: 1,
+      rows: [
+        getRow({
+          status: RewardBatchTrxStatusEnum.REVOKED,
+          statusLabel: 'pages.initiativeMerchantsTransactions.table.revoked',
+        }),
+      ],
+    };
+    render(<RefundTransactionsTable {...props} />);
+
+    const revokedChip = screen
+      .getByText('pages.initiativeMerchantsTransactions.table.revoked')
+      .closest('.MuiChip-root');
+    expect(revokedChip).toHaveStyle({ backgroundColor: '#fff' });
+    expect(revokedChip).toHaveStyle({ borderColor: 'rgba(0, 0, 0, 0.23)' });
+    expect(revokedChip).toHaveClass('MuiChip-outlined');
+
+    const checkbox = screen.getByRole('checkbox');
+    expect(checkbox).toBeDisabled();
+
+    fireEvent.click(screen.getByText('invoice.pdf'));
+    expect(props.downloadInvoice).toHaveBeenCalledWith('pos-1', 't-1', 'invoice.pdf');
   });
 });

@@ -4,7 +4,11 @@ import type {
 import type {
   RefundTransactionsPageViewModel,
 } from '../hooks/useRefundTransactionsPage';
-import { getMinimumChecksPercentage, hasMinimumBatchChecks } from './refundChecks';
+import {
+  getMinimumChecksPercentage,
+  hasMinimumBatchChecks,
+  isDecoderInitiative as isDecoderBonusInitiative,
+} from './refundChecks';
 
 type Translate = (key: string) => string;
 
@@ -62,7 +66,10 @@ export const buildRefundTransactionsBindings = (
   viewModel: RefundTransactionsReadyViewModel,
   initiativeName: string,
   initiativeId?: string
-) => ({
+) => {
+  const isDecoderInitiative = isDecoderBonusInitiative(initiativeName);
+
+  return ({
   breadcrumbsProps: {
     t: viewModel.t,
     initiativeName,
@@ -105,6 +112,7 @@ export const buildRefundTransactionsBindings = (
   },
   filtersBarProps: {
     t: viewModel.t,
+    isDecoderInitiative,
     posList: viewModel.posList,
     draftPosFilter: viewModel.draftPosFilter,
     setDraftPosFilter: viewModel.setDraftPosFilter,
@@ -178,7 +186,8 @@ export const buildRefundTransactionsBindings = (
     batchErrorOpen: viewModel.batchErrorOpen,
     setBatchErrorOpen: viewModel.setBatchErrorOpen,
   },
-});
+  });
+};
 
 export type RefundTransactionsReadyViewModel = RefundTransactionsPageViewModel & {
   batch: NonNullable<RefundTransactionsPageViewModel['batch']>;

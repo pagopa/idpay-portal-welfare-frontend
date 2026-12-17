@@ -164,6 +164,7 @@ describe('viewModel bindings', () => {
     expect(result.summaryProps.iban).toBe('IT00');
     expect(result.summaryProps.checksPercentage).toBe('10% / 100%');
     expect(result.filtersBarProps.posList).toBe(vm.posList);
+    expect(result.filtersBarProps.isDecoderInitiative).toBe(false);
     expect(result.filtersBarProps.hasAppliedFilters).toBe(false);
     expect(result.tableProps.rows).toBe(vm.rows);
     expect(result.tableProps.sameStatusRowsLength).toBe(0);
@@ -175,6 +176,15 @@ describe('viewModel bindings', () => {
     expect(result.overlaysProps.batchAssigneeLevel).toBe('L2');
     expect(result.overlaysProps.disabled).toBe(false);
     expect(result.overlaysProps.editChecksDisabled).toBe(false);
+  });
+
+  test('enables the revoked status filter option only for Bonus Decoder', () => {
+    const result = buildRefundTransactionsBindings(
+      getTransactionsVm() as any,
+      '  BONUS decoder 2027  '
+    );
+
+    expect(result.filtersBarProps.isDecoderInitiative).toBe(true);
   });
 
   test('profiles overlays only when both appliance initiative name and ID match', () => {

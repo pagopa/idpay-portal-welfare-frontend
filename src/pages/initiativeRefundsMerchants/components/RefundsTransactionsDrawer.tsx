@@ -142,6 +142,8 @@ export default function RefundsTransactionsDrawer({
     const productGtin = getDisplayValue(data?.productGtin);
     const invoiceFileName = getDisplayValue(data?.invoiceFileName);
     const statusLabel = getDisplayValue(data?.statusLabel);
+    const transactionActionsDisabled =
+        disabled || data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED;
 
     return (
         <Drawer
@@ -314,6 +316,11 @@ export default function RefundsTransactionsDrawer({
                     <Chip
                         label={statusLabel}
                         color={data?.statusColor as any}
+                        variant={
+                            data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                                ? "outlined"
+                                : "filled"
+                        }
                         sx={{
                         mb: 3,
                         mt: 1,
@@ -321,7 +328,12 @@ export default function RefundsTransactionsDrawer({
                         fontWeight: 600,
                         fontSize: "14px",
                         "& .MuiChip-label": { ...ellipsisSx },
-                        backgroundColor: data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#C4DCF5" : "",
+                        borderColor: data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                            ? "rgba(0, 0, 0, 0.23)"
+                            : "",
+                        backgroundColor: data?.rewardBatchTrxStatus === RewardBatchTrxStatus.REVOKED
+                            ? "#fff"
+                            : data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#C4DCF5" : "",
                         color: data?.statusLabel === t('pages.initiativeMerchantsTransactions.table.toCheck') ? "#17324D" : ""
                         }}
                     />
@@ -404,7 +416,7 @@ export default function RefundsTransactionsDrawer({
                         </Box>
                     )}
 
-                {!disabled &&
+                {!transactionActionsDisabled &&
                     <RefundActionButtons
                         direction="column"
                         status={data?.rewardBatchTrxStatus as RewardBatchTrxStatus}

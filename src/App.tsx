@@ -38,6 +38,8 @@ import { AlertProvider } from './contexts/AlertContext';
 import InitiativeExportReportPage from './pages/initiativeExportReport/InitiativeExportReportPage';
 import InitiativeExportReportUsersPage from './pages/initiativeExportReportUsers/initiativeExportReportUsersPage';
 
+import InitiativeRevokedTransactionsPage from './pages/initiativeRevokedTransactions/InitiativeRevokedTransactionsPage';
+
 const SecuredRoutes = withLogin(
   withSelectedPartyProducts(() => {
     const userCanCreateInitiative = usePermissions(USER_PERMISSIONS.CREATE_INITIATIVE);
@@ -95,6 +97,9 @@ const SecuredRoutes = withLogin(
             </Route>
             <Route path={routes.INITIATIVE_REFUNDS_TRANSACTIONS} exact={true}>
               <InitiativeRefundsTransactions />
+            </Route>
+            <Route path={routes.INITIATIVE_REVOKED_TRANSACTIONS} exact={true}>
+              <InitiativeRevokedTransactionsPage />
             </Route>
             <Route path={routes.INITIATIVE_EXPORT_REPORT} exact={true}>
               <InitiativeExportReportPage />
