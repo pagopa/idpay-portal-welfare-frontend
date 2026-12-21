@@ -4,7 +4,7 @@ import { Provider } from 'react-redux';
 import InitiativeExportRefundsPage from '../InitiativeExportRefundsPage';
 import { createStore } from '../../../redux/store';
 import { setInitiativeSummaryList } from '../../../redux/slices/initiativeSummarySlice';
-import { isExportRefundsEnabled } from '../../../config/exportRefunds';
+import { exportRefundsConfig as config, isExportRefundsEnabled } from '../../../config/exportRefunds';
 import ROUTES from '../../../routes';
 import { RefundExportDtoStatusEnum } from '../../../api/generated/merchants/apiClient';
 
@@ -12,11 +12,15 @@ const mockSetAlert = jest.fn();
 const mockGetFiles = jest.fn();
 const mockDownload = jest.fn();
 const mockDownloadCsv = jest.fn();
+const mockUseIDPayUser = jest.fn();
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('../../../hooks/useAlert', () => ({ useAlert: () => ({ setAlert: mockSetAlert }) }));
+jest.mock('../../../hooks/useIDPayUser', () => ({
+  useIDPayUser: () => mockUseIDPayUser(),
+}));
 jest.mock('@pagopa/selfcare-common-frontend/lib', () => ({
   TitleBox: () => <div data-testid="title-box" />,
   useLoading: () => jest.fn(),
@@ -37,7 +41,7 @@ const files = [
 const renderPage = (name: string | null = 'Bonus Decoder') => {
   const store = createStore();
   if (name !== null) {
-    store.dispatch(setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: name } as any]));
+    store.dispatch(setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: name }]));
   }
   const result = render(
     <Provider store={store}>
@@ -57,6 +61,10 @@ const renderPage = (name: string | null = 'Bonus Decoder') => {
 describe('<InitiativeExportRefundsPage />', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    config.enabledInitiativeIds = ['init-1'];
+    config.roles.enabled = false;
+    config.disabledInitiativeIds = [];
+    mockUseIDPayUser.mockReturnValue({ org_role: 'operator1' });
     mockGetFiles.mockResolvedValue({ refundExports: files, totalElements: 2, totalPages: 1 });
     mockDownload.mockResolvedValue({
       url: 'https://storage.example/refund.txt',
@@ -87,6 +95,85 @@ describe('<InitiativeExportRefundsPage />', () => {
     );
     expect(mockDownload).toHaveBeenCalledWith('init-1', 'b');
     await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+  });
+
+  test('uses only refreshed list data for download date and status', async () => {
+    mockGetFiles.mockResolvedValueOnce({ refundExports: [files[0]], totalElements: 1, totalPages: 1 });
+    mockGetFiles.mockResolvedValueOnce({
+      refundExports: [{
+        ...files[0],
+        firstDownloadDate: files[1].firstDownloadDate,
+        status: RefundExportDtoStatusEnum.DOWNLOADED,
+      }],
+      totalElements: 1,
+      totalPages: 1,
+    });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+    const row = await screen.findByTestId('export-refunds-row');
+    await waitFor(() => {
+      expect(within(row).getByTestId('export-refunds-downloaded')).toBeInTheDocument();
+      expect(within(row).getByText(/15\/12\/2026.*15:40/)).toBeInTheDocument();
+    });
+  });
+
+  test('does not infer downloaded status from the download response for support users', async () => {
+    mockUseIDPayUser.mockReturnValue({ org_role: 'support' });
+    mockGetFiles.mockResolvedValue({ refundExports: [files[0]], totalElements: 1, totalPages: 1 });
+    mockDownload.mockResolvedValueOnce({
+      url: 'https://storage.example/refund.txt',
+      status: RefundExportDtoStatusEnum.NOT_DOWNLOADED,
+      firstDownloadDate: '2026-12-18T10:00:00Z',
+    });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('export-refunds-downloaded')).not.toBeInTheDocument();
+    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(mockDownloadCsv).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not change table metadata while waiting for the refreshed list', async () => {
+    mockGetFiles.mockResolvedValueOnce({ refundExports: [files[0]], totalElements: 1, totalPages: 1 });
+    mockGetFiles.mockReturnValueOnce(new Promise(() => undefined));
+    const { unmount } = renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+    expect(mockDownloadCsv).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('export-refunds-downloaded')).not.toBeInTheDocument();
+    expect(screen.getByText('-')).toBeInTheDocument();
+    unmount();
+  });
+
+  test('reports list refresh failures without simulating a successful metadata update', async () => {
+    mockGetFiles.mockResolvedValueOnce({ refundExports: [files[0]], totalElements: 1, totalPages: 1 });
+    mockGetFiles.mockRejectedValueOnce(new Error('refresh failed'));
+    renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+
+    await waitFor(() =>
+      expect(mockSetAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ text: 'errors.getDataDescription', severity: 'error' })
+      )
+    );
+    expect(mockDownloadCsv).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('export-refunds-downloaded')).not.toBeInTheDocument();
+  });
+
+  test('preserves the first download date across repeated downloads when the list is unchanged', async () => {
+    mockGetFiles.mockResolvedValue({ refundExports: [files[1]], totalElements: 1, totalPages: 1 });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId('export-refunds-download'));
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(3));
+
+    expect(mockDownload).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/15\/12\/2026.*15:40/)).toBeInTheDocument();
   });
 
   test('shows alert on download failure', async () => {
@@ -151,7 +238,7 @@ describe('<InitiativeExportRefundsPage />', () => {
     expect(mockSetAlert).not.toHaveBeenCalled();
   });
 
-  test('renders fallback values and downloads exports with missing optional fields', async () => {
+  test('renders fallback values but reports an error for incomplete download metadata', async () => {
     mockGetFiles.mockResolvedValueOnce({
       refundExports: [
         {
@@ -174,13 +261,29 @@ describe('<InitiativeExportRefundsPage />', () => {
     expect(within(row).getAllByText('-')).toHaveLength(4);
 
     fireEvent.click(screen.getByTestId('export-refunds-download'));
-    await waitFor(() => {
-      expect(mockDownload).toHaveBeenCalledWith('init-1', '');
-      expect(mockDownloadCsv).toHaveBeenCalledWith(
-        'https://storage.example/refund.txt',
-        'export.txt'
-      );
+    expect(mockDownload).not.toHaveBeenCalled();
+    expect(mockDownloadCsv).not.toHaveBeenCalled();
+    expect(mockSetAlert).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+  });
+
+  test.each([
+    { id: undefined },
+    { id: '' },
+    { id: '   ' },
+    { fileName: undefined },
+    { fileName: '' },
+    { fileName: '   ' },
+  ])('does not download an export with invalid metadata: %o', async (metadata) => {
+    mockGetFiles.mockResolvedValueOnce({
+      refundExports: [{ ...files[0], ...metadata }],
+      totalElements: 1,
+      totalPages: 1,
     });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('export-refunds-download'));
+    expect(mockDownload).not.toHaveBeenCalled();
+    expect(mockDownloadCsv).not.toHaveBeenCalled();
+    expect(mockSetAlert).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
   });
 
   test('changes page, returns to the previous page, and resets pagination when page size changes', async () => {
@@ -216,10 +319,51 @@ describe('<InitiativeExportRefundsPage />', () => {
   });
 
   test('redirects when the section is not enabled for the initiative', async () => {
+    config.enabledInitiativeIds = ['another-initiative'];
     renderPage('Altra iniziativa');
     await waitFor(() => expect(screen.getByTestId('home')).toBeInTheDocument());
     expect(mockGetFiles).not.toHaveBeenCalled();
   });
+
+  test.each(['Bonus Decoder', 'Bonus Decoder Test', 'Decoder'])(
+    'does not enable an unconfigured initiative based on its name: %s',
+    async (name) => {
+      config.enabledInitiativeIds = ['another-initiative'];
+      renderPage(name);
+      expect(await screen.findByTestId('home')).toBeInTheDocument();
+      expect(mockGetFiles).not.toHaveBeenCalled();
+    }
+  );
+
+  test('enables a configured initiative regardless of its name', async () => {
+    renderPage('Altra iniziativa');
+    expect(await screen.findAllByTestId('export-refunds-row')).toHaveLength(2);
+  });
+
+  test('redirects even Bonus Decoder when the initiative is explicitly disabled', async () => {
+    config.disabledInitiativeIds = ['init-1'];
+    renderPage();
+    expect(await screen.findByTestId('home')).toBeInTheDocument();
+    expect(mockGetFiles).not.toHaveBeenCalled();
+  });
+
+  test('redirects on direct access when role restrictions exclude the user', async () => {
+    config.roles.enabled = true;
+    mockUseIDPayUser.mockReturnValue({ org_role: 'support' });
+    renderPage();
+    expect(await screen.findByTestId('home')).toBeInTheDocument();
+    expect(mockGetFiles).not.toHaveBeenCalled();
+  });
+
+  test.each(['operator1', 'operator2', 'operator3'])(
+    'allows direct access for configured roles when restrictions are enabled: %s',
+    async (role) => {
+      config.roles.enabled = true;
+      mockUseIDPayUser.mockReturnValue({ org_role: role });
+      renderPage();
+      expect(await screen.findAllByTestId('export-refunds-row')).toHaveLength(2);
+    }
+  );
 
   test('waits for initiatives before requesting export files', async () => {
     const { store } = renderPage(null);
@@ -237,6 +381,7 @@ describe('<InitiativeExportRefundsPage />', () => {
   });
 
   test('does not request export files when loaded initiatives disable the section', async () => {
+    config.enabledInitiativeIds = ['another-initiative'];
     const { store } = renderPage(null);
     act(() => {
       store.dispatch(
@@ -261,6 +406,6 @@ describe('<InitiativeExportRefundsPage />', () => {
 
 describe('isExportRefundsEnabled', () => {
   test('is disabled for unknown initiatives', () => {
-    expect(isExportRefundsEnabled('x', 'Altra iniziativa')).toBe(false);
+    expect(isExportRefundsEnabled('x')).toBe(false);
   });
 });

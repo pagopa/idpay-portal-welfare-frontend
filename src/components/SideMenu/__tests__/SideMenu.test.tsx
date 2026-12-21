@@ -469,7 +469,7 @@ describe('<SideMenu />', () => {
 
     expect(mockIsExportRefundsEnabled).toHaveBeenCalledWith(
       initiative.initiativeId,
-      initiative.initiativeName
+      'admin'
     );
     expect(mockIsRevokedTransactionsEnabled).toHaveBeenCalledWith(
       initiative.initiativeId,

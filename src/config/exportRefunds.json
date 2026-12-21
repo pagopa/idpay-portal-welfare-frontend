@@ -1,3 +1,8 @@
 {
-  "enabledInitiativeIds": []
+  "enabledInitiativeIds": ["69e0fa95e21efa516c7b8dec"],
+  "disabledInitiativeIds": [],
+  "roles": {
+    "enabled": false,
+    "allowedOrgRoles": ["operator1", "operator2", "operator3"]
+  }
 }

@@ -314,7 +314,7 @@ export default function SideMenu() {
                     level={2}
                     data-testid="exportReportUsers-click-test"
                   />
-                  {isExportRefundsEnabled(item.initiativeId, item.initiativeName) && (
+                  {isExportRefundsEnabled(item.initiativeId, userRole.org_role) && (
                     <SidenavItem
                       title={t('sideMenu.exportRefunds.title')}
                       handleClick={() =>

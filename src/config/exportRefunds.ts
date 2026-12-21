@@ -1,6 +1,16 @@
-import { isDecoderInitiative } from '../pages/initiativeRefundsMerchants/model/refundChecks';
 import config from './exportRefunds.json';
 
-export const isExportRefundsEnabled = (initiativeId?: string, initiativeName?: string) =>
-  (config.enabledInitiativeIds as Array<string>).includes(initiativeId ?? '') ||
-  isDecoderInitiative(initiativeName ?? '');
+export const exportRefundsConfig: {
+  enabledInitiativeIds: Array<string>;
+  disabledInitiativeIds: Array<string>;
+  roles: {
+    enabled: boolean;
+    allowedOrgRoles: Array<string>;
+  };
+} = config;
+
+export const isExportRefundsEnabled = (initiativeId?: string, orgRole?: string) =>
+  !exportRefundsConfig.disabledInitiativeIds.includes(initiativeId ?? '') &&
+  exportRefundsConfig.enabledInitiativeIds.includes(initiativeId ?? '') &&
+  (!exportRefundsConfig.roles.enabled ||
+    exportRefundsConfig.roles.allowedOrgRoles.includes(orgRole ?? ''));

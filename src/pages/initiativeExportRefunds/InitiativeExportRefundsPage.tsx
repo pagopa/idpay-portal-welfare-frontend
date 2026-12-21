@@ -22,6 +22,7 @@ import ROUTES from '../../routes';
 import { initiativePagesBreadcrumbsContainerStyle } from '../../helpers';
 import BreadcrumbsBox from '../components/BreadcrumbsBox';
 import { useAlert } from '../../hooks/useAlert';
+import { useIDPayUser } from '../../hooks/useIDPayUser';
 import { downloadCsv } from '../../utils/fileViewer-utils';
 import { formatDateTime } from '../../utils/formatDateTime';
 import { RefundExportDtoStatusEnum } from '../../api/generated/merchants/apiClient';
@@ -42,8 +43,9 @@ const InitiativeExportRefundsPage = () => {
   const { id } = useParams<{ id: string }>();
   const initiatives = useAppSelector(initiativeSummarySelector);
   const initiative = initiatives?.find((item) => item.initiativeId === id);
+  const user = useIDPayUser();
   const exportRefundsEnabled =
-    initiatives !== undefined && isExportRefundsEnabled(id, initiative?.initiativeName);
+    initiative !== undefined && isExportRefundsEnabled(id, user?.org_role);
   const { setAlert } = useAlert();
   const setLoading = useLoading(LOADING_TASK_EXPORT_REFUNDS);
 
@@ -85,37 +87,31 @@ const InitiativeExportRefundsPage = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, page, pageSize, refreshToken, exportRefundsEnabled]);
 
+  const showDownloadError = () =>
+    setAlert({
+      title: t('errors.title'),
+      text: t('pages.initiativeExportRefunds.downloadError'),
+      isOpen: true,
+      severity: 'error',
+    });
+
   const handleDownload = (file: ExportRefundFile) => {
+    const { id: exportId, fileName } = file;
+    if (!exportId?.trim() || !fileName?.trim()) {
+      showDownloadError();
+      return;
+    }
+
     setLoading(true);
-    downloadExportRefundFile(id, file.id ?? '')
-      .then(({ url, firstDownloadDate }) => {
+    downloadExportRefundFile(id, exportId)
+      .then(({ url }) => {
         if (!url) {
           throw new Error('Refund export download URL is missing');
         }
-        downloadCsv(url, file.fileName ?? 'export.txt');
-        if (firstDownloadDate) {
-          setFiles((currentFiles) =>
-            currentFiles.map((currentFile) =>
-              currentFile.id === file.id
-                ? {
-                  ...currentFile,
-                  firstDownloadDate,
-                  status: RefundExportDtoStatusEnum.DOWNLOADED,
-                }
-                : currentFile
-            )
-          );
-        }
+        downloadCsv(url, fileName);
         setRefreshToken((value) => value + 1);
       })
-      .catch(() => {
-        setAlert({
-          title: t('errors.title'),
-          text: t('pages.initiativeExportRefunds.downloadError'),
-          isOpen: true,
-          severity: 'error',
-        });
-      })
+      .catch(showDownloadError)
       .finally(() => setLoading(false));
   };
 
