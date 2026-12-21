@@ -24,6 +24,7 @@ import { matchPath } from 'react-router';
 import { storageTokenOps } from '@pagopa/selfcare-common-frontend/lib/utils/storage';
 import { PeopleAlt, Receipt } from '@mui/icons-material';
 import ReportIcon from '@mui/icons-material/Report';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { useAppDispatch } from '../../redux/hooks';
 import ROUTES, { BASE_ROUTE } from '../../routes';
 import { useAppSelector } from '../../redux/hooks';
@@ -37,6 +38,7 @@ import { parseJwt } from '../../utils/jwt-utils';
 import { JWTUser } from '../../model/JwtUser';
 import { useAlert } from '../../hooks/useAlert';
 import { isRevokedTransactionsEnabled } from '../../config/revokedTransactions';
+import { isExportRefundsEnabled } from '../../config/exportRefunds';
 import SidenavItem from './SidenavItem';
 
 interface MatchParams {
@@ -75,6 +77,7 @@ export default function SideMenu() {
       ROUTES.INITIATIVE_REVOKED_TRANSACTIONS,
       ROUTES.INITIATIVE_EXPORT_REPORT,
       ROUTES.INITIATIVE_EXPORT_REPORT_USERS,
+      ROUTES.INITIATIVE_EXPORT_REFUNDS,
       ROUTES.INITIATIVE_REFUNDS_OUTCOME,
       ROUTES.INITIATIVE_REFUNDS_DETAIL,
       ROUTES.INITIATIVE_USER_DETAILS,
@@ -311,6 +314,22 @@ export default function SideMenu() {
                     level={2}
                     data-testid="exportReportUsers-click-test"
                   />
+                  {isExportRefundsEnabled(item.initiativeId, item.initiativeName) && (
+                    <SidenavItem
+                      title={t('sideMenu.exportRefunds.title')}
+                      handleClick={() =>
+                        onExit(() => {
+                          if (!pathname.includes(`${BASE_ROUTE}/esporta-rimborsi/${item.initiativeId}`)) {
+                            history.replace(`${BASE_ROUTE}/esporta-rimborsi/${item.initiativeId}`);
+                          }
+                        })
+                      }
+                      isSelected={pathname === `${BASE_ROUTE}/esporta-rimborsi/${item.initiativeId}`}
+                      icon={FileDownloadIcon}
+                      level={2}
+                      data-testid="exportRefunds-click-test"
+                    />
+                  )}
                   {isRevokedTransactionsEnabled(item.initiativeId, item.initiativeName) && (
                     <SidenavItem
                       title={t('pages.initiativeRevokedTransactions.title')}
