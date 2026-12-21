@@ -1,0 +1,132 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import InitiativeExportRefundsPage from '../InitiativeExportRefundsPage';
+import { createStore } from '../../../redux/store';
+import { setInitiativeSummaryList } from '../../../redux/slices/initiativeSummarySlice';
+import { isExportRefundsEnabled } from '../../../config/exportRefunds';
+import ROUTES from '../../../routes';
+import { RefundExportDtoStatusEnum } from '../../../api/generated/merchants/apiClient';
+
+const mockSetAlert = jest.fn();
+const mockGetFiles = jest.fn();
+const mockDownload = jest.fn();
+const mockDownloadCsv = jest.fn();
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+jest.mock('../../../hooks/useAlert', () => ({ useAlert: () => ({ setAlert: mockSetAlert }) }));
+jest.mock('@pagopa/selfcare-common-frontend/lib', () => ({
+  TitleBox: () => <div data-testid="title-box" />,
+  useLoading: () => jest.fn(),
+}));
+jest.mock('../../../utils/fileViewer-utils', () => ({
+  downloadCsv: (...args: Array<unknown>) => mockDownloadCsv(...args),
+}));
+jest.mock('../../../services/exportRefundsService', () => ({
+  getExportRefundFiles: (...args: Array<unknown>) => mockGetFiles(...args),
+  downloadExportRefundFile: (...args: Array<unknown>) => mockDownload(...args),
+}));
+
+const files = [
+  { id: 'a', fileName: 'E56_20261215_1.txt', creationDate: '2026-12-15T15:34:00', firstDownloadDate: null, status: RefundExportDtoStatusEnum.NOT_DOWNLOADED, numberOfBatches: 223, refundAmountCents: 225078900 },
+  { id: 'b', fileName: 'E56_20261215_2.txt', creationDate: '2026-12-15T15:34:00', firstDownloadDate: '2026-12-15T15:40:00', status: RefundExportDtoStatusEnum.DOWNLOADED, numberOfBatches: 3, refundAmountCents: 100 },
+];
+
+const renderPage = (name = 'Bonus Decoder') => {
+  const store = createStore();
+  store.dispatch(setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: name } as any]));
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/esporta-rimborsi/init-1']}>
+        <Route path="/esporta-rimborsi/:id">
+          <InitiativeExportRefundsPage />
+        </Route>
+        <Route path={ROUTES.HOME} exact>
+          <div data-testid="home" />
+        </Route>
+      </MemoryRouter>
+    </Provider>
+  );
+};
+
+describe('<InitiativeExportRefundsPage />', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetFiles.mockResolvedValue({ refundExports: files, totalElements: 2, totalPages: 1 });
+    mockDownload.mockResolvedValue({
+      url: 'https://storage.example/refund.txt',
+      firstDownloadDate: '2026-12-18T10:00:00Z',
+    });
+    global.URL.createObjectURL = jest.fn(() => 'blob:x');
+    global.URL.revokeObjectURL = jest.fn();
+  });
+
+  test('renders files and marks only downloaded ones', async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('export-refunds-row')).toHaveLength(2));
+    expect(screen.getAllByTestId('export-refunds-downloaded')).toHaveLength(1);
+    expect(screen.getByText('E56_20261215_1.txt')).toBeInTheDocument();
+    expect(screen.getByText('-')).toBeInTheDocument();
+    expect(screen.getByText('2.250.789 €')).toBeInTheDocument();
+  });
+
+  test('download is always available and refreshes the list', async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('export-refunds-download')).toHaveLength(2));
+    fireEvent.click(screen.getAllByTestId('export-refunds-download')[1]);
+    await waitFor(() =>
+      expect(mockDownloadCsv).toHaveBeenCalledWith(
+        'https://storage.example/refund.txt',
+        'E56_20261215_2.txt'
+      )
+    );
+    expect(mockDownload).toHaveBeenCalledWith('init-1', 'b');
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(2));
+  });
+
+  test('shows alert on download failure', async () => {
+    mockDownload.mockRejectedValueOnce(new Error('boom'));
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('export-refunds-download')).toHaveLength(2));
+    fireEvent.click(screen.getAllByTestId('export-refunds-download')[0]);
+    await waitFor(() =>
+      expect(mockSetAlert).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    );
+  });
+
+  test('shows alert when the API response does not contain a download URL', async () => {
+    mockDownload.mockResolvedValueOnce({});
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId('export-refunds-download')).toHaveLength(2));
+    fireEvent.click(screen.getAllByTestId('export-refunds-download')[0]);
+    await waitFor(() =>
+      expect(mockSetAlert).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }))
+    );
+  });
+
+  test('shows empty state and alert on list failure', async () => {
+    mockGetFiles.mockRejectedValueOnce(new Error('boom'));
+    renderPage();
+    await waitFor(() => expect(screen.getByTestId('export-refunds-empty')).toBeInTheDocument());
+    expect(mockSetAlert).toHaveBeenCalled();
+  });
+
+  test('shows empty state when the API returns no exports', async () => {
+    mockGetFiles.mockResolvedValueOnce({ refundExports: [], totalElements: 0, totalPages: 0 });
+    renderPage();
+    await waitFor(() => expect(screen.getByTestId('export-refunds-empty')).toBeInTheDocument());
+  });
+
+  test('redirects when the section is not enabled for the initiative', async () => {
+    renderPage('Altra iniziativa');
+    await waitFor(() => expect(screen.getByTestId('home')).toBeInTheDocument());
+  });
+});
+
+describe('isExportRefundsEnabled', () => {
+  test('is disabled for unknown initiatives', () => {
+    expect(isExportRefundsEnabled('x', 'Altra iniziativa')).toBe(false);
+  });
+});
