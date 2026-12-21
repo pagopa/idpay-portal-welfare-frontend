@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import InitiativeExportRefundsPage from '../InitiativeExportRefundsPage';
@@ -113,10 +113,103 @@ describe('<InitiativeExportRefundsPage />', () => {
     expect(mockSetAlert).toHaveBeenCalled();
   });
 
+  test('does not show a list error after the page is unmounted', async () => {
+    let rejectRequest: ((reason: Error) => void) | undefined;
+    const request = new Promise((_resolve, reject) => {
+      rejectRequest = reject;
+    });
+    mockGetFiles.mockReturnValueOnce(request);
+    const { unmount } = renderPage();
+    unmount();
+
+    if (!rejectRequest) {
+      throw new Error('The export list request was not started');
+    }
+
+    await act(async () => {
+      rejectRequest(new Error('request failed'));
+      await request.catch(() => undefined);
+    });
+
+    expect(mockSetAlert).not.toHaveBeenCalled();
+  });
+
   test('shows empty state when the API returns no exports', async () => {
     mockGetFiles.mockResolvedValueOnce({ refundExports: [], totalElements: 0, totalPages: 0 });
     renderPage();
     await waitFor(() => expect(screen.getByTestId('export-refunds-empty')).toBeInTheDocument());
+  });
+
+  test('uses defaults when the API response omits export fields', async () => {
+    mockGetFiles.mockResolvedValueOnce({});
+    renderPage();
+
+    await waitFor(() => expect(screen.getByTestId('export-refunds-empty')).toBeInTheDocument());
+    expect(mockSetAlert).not.toHaveBeenCalled();
+  });
+
+  test('renders fallback values and downloads exports with missing optional fields', async () => {
+    mockGetFiles.mockResolvedValueOnce({
+      refundExports: [
+        {
+          id: undefined,
+          fileName: undefined,
+          creationDate: 'invalid-date',
+          firstDownloadDate: null,
+          numberOfBatches: undefined,
+          refundAmountCents: undefined,
+        },
+      ],
+      totalElements: 1,
+      totalPages: 1,
+    });
+    mockDownload.mockResolvedValueOnce({ url: 'https://storage.example/refund.txt' });
+    renderPage();
+
+    const row = await screen.findByTestId('export-refunds-row');
+    expect(row).toHaveTextContent('invalid-date');
+    expect(within(row).getAllByText('-')).toHaveLength(4);
+
+    fireEvent.click(screen.getByTestId('export-refunds-download'));
+    await waitFor(() => {
+      expect(mockDownload).toHaveBeenCalledWith('init-1', '');
+      expect(mockDownloadCsv).toHaveBeenCalledWith(
+        'https://storage.example/refund.txt',
+        'export.txt'
+      );
+    });
+  });
+
+  test('changes page, returns to the previous page, and resets pagination when page size changes', async () => {
+    const paginatedFiles = Array.from({ length: 11 }, (_, index) => ({
+      ...files[0],
+      id: `export-${index}`,
+    }));
+    mockGetFiles.mockResolvedValue({
+      refundExports: paginatedFiles,
+      totalElements: 11,
+      totalPages: 2,
+    });
+    renderPage();
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledWith('init-1', 0, 10));
+
+    fireEvent.click(screen.getByTestId('export-refunds-prev'));
+    expect(mockGetFiles).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId('export-refunds-next'));
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledWith('init-1', 1, 10));
+    expect(screen.getByText('11–11 di 11')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('export-refunds-next'));
+    expect(mockGetFiles).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByTestId('export-refunds-prev'));
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledTimes(3));
+    expect(screen.getByText('1–10 di 11')).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: '25' }));
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledWith('init-1', 0, 25));
   });
 
   test('redirects when the section is not enabled for the initiative', async () => {

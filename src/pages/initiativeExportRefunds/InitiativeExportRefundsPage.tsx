@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Box,
   Card,
-  FormControl,
   IconButton,
-  MenuItem,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -13,8 +10,6 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DownloadIcon from '@mui/icons-material/Download';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +23,9 @@ import { initiativePagesBreadcrumbsContainerStyle } from '../../helpers';
 import BreadcrumbsBox from '../components/BreadcrumbsBox';
 import { useAlert } from '../../hooks/useAlert';
 import { downloadCsv } from '../../utils/fileViewer-utils';
+import { formatDateTime } from '../../utils/formatDateTime';
 import { RefundExportDtoStatusEnum } from '../../api/generated/merchants/apiClient';
+import PaginationControls from '../../components/PaginationControls';
 import {
   downloadExportRefundFile,
   ExportRefundFile,
@@ -36,23 +33,6 @@ import {
 } from '../../services/exportRefundsService';
 
 const LOADING_TASK_EXPORT_REFUNDS = 'INITIATIVE_EXPORT_REFUNDS';
-
-const formatDateTime = (value?: string | null) => {
-  if (!value) {
-    return '-';
-  }
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return date.toLocaleString('it-IT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
 
 const formatAmount = (cents?: number) =>
   cents === undefined ? '-' : `${(cents / 100).toLocaleString('it-IT', { maximumFractionDigits: 2 })} €`;
@@ -137,9 +117,6 @@ const InitiativeExportRefundsPage = () => {
     return <Redirect to={ROUTES.HOME} />;
   }
 
-  const start = totalElements === 0 ? 0 : page * pageSize + 1;
-  const end = Math.min((page + 1) * pageSize, totalElements);
-
   return (
     <Box sx={{ width: '100%', pt: 2, px: 2 }}>
       <Box sx={initiativePagesBreadcrumbsContainerStyle}>
@@ -180,8 +157,8 @@ const InitiativeExportRefundsPage = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {files.map((file) => (
-                <TableRow key={file.id} hover data-testid="export-refunds-row">
+              {files.map((file, index) => (
+                <TableRow key={file.id ?? index} hover data-testid="export-refunds-row">
                   <TableCell sx={{ pl: 2 }}>
                     {file.status === RefundExportDtoStatusEnum.DOWNLOADED && (
                       <CheckCircleIcon
@@ -213,53 +190,20 @@ const InitiativeExportRefundsPage = () => {
       </Card>
 
       {totalElements > 0 && (
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            mt: 2,
-            alignItems: 'center',
-            gap: 3,
-            color: '#33485C',
-            fontSize: '14px',
-            fontWeight: 500,
+        <PaginationControls
+          page={page}
+          pageSize={pageSize}
+          totalElements={totalElements}
+          totalPages={totalPages}
+          rowsPerPageLabel={t('pages.initiativeMerchantsRefunds.rowsPerPage')}
+          onPageChange={setPage}
+          onPageSizeChange={(nextPageSize) => {
+            setPageSize(nextPageSize);
+            setPage(0);
           }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <span>{t('pages.initiativeMerchantsRefunds.rowsPerPage')}</span>
-            <FormControl size="small">
-              <Select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(0);
-                }}
-                sx={{ height: 32, '& .MuiSelect-select': { paddingY: '3px' } }}
-              >
-                {[10, 25, 50, 100].map((size) => (
-                  <MenuItem key={size} value={size}>
-                    {size}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Box>
-          <Box>{`${start}–${end} di ${totalElements}`}</Box>
-          <ChevronLeftIcon
-            data-testid="export-refunds-prev"
-            onClick={() => page > 0 && setPage(page - 1)}
-            sx={{ cursor: page > 0 ? 'pointer' : 'default', opacity: page > 0 ? 1 : 0.3, fontSize: 20 }}
-          />
-          <ChevronRightIcon
-            data-testid="export-refunds-next"
-            onClick={() => page < totalPages - 1 && setPage(page + 1)}
-            sx={{
-              cursor: page < totalPages - 1 ? 'pointer' : 'default',
-              opacity: page < totalPages - 1 ? 1 : 0.3,
-              fontSize: 20,
-            }}
-          />
-        </Box>
+          previousTestId="export-refunds-prev"
+          nextTestId="export-refunds-next"
+        />
       )}
     </Box>
   );
