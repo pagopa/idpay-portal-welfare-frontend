@@ -109,7 +109,7 @@ const SecuredRoutes = withLogin(
               <InitiativeExportReportUsersPage />
             </Route>
             <Route path={routes.INITIATIVE_EXPORT_REFUNDS} exact={true}>
-              <InitiativeExportRefundsPage />
+              <InitiativeExportRefundsPage key={location.pathname} />
             </Route>
             <Route path={routes.INITIATIVE_REFUNDS_OUTCOME} exact={true}>
               <InitiativeRefundsOutcome />
