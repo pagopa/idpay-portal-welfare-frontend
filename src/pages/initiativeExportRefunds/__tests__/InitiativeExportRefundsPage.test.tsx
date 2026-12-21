@@ -34,10 +34,12 @@ const files = [
   { id: 'b', fileName: 'E56_20261215_2.txt', creationDate: '2026-12-15T15:34:00', firstDownloadDate: '2026-12-15T15:40:00', status: RefundExportDtoStatusEnum.DOWNLOADED, numberOfBatches: 3, refundAmountCents: 100 },
 ];
 
-const renderPage = (name = 'Bonus Decoder') => {
+const renderPage = (name: string | null = 'Bonus Decoder') => {
   const store = createStore();
-  store.dispatch(setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: name } as any]));
-  return render(
+  if (name !== null) {
+    store.dispatch(setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: name } as any]));
+  }
+  const result = render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/esporta-rimborsi/init-1']}>
         <Route path="/esporta-rimborsi/:id">
@@ -49,6 +51,7 @@ const renderPage = (name = 'Bonus Decoder') => {
       </MemoryRouter>
     </Provider>
   );
+  return { ...result, store };
 };
 
 describe('<InitiativeExportRefundsPage />', () => {
@@ -215,6 +218,44 @@ describe('<InitiativeExportRefundsPage />', () => {
   test('redirects when the section is not enabled for the initiative', async () => {
     renderPage('Altra iniziativa');
     await waitFor(() => expect(screen.getByTestId('home')).toBeInTheDocument());
+    expect(mockGetFiles).not.toHaveBeenCalled();
+  });
+
+  test('waits for initiatives before requesting export files', async () => {
+    const { store } = renderPage(null);
+    expect(mockGetFiles).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('home')).not.toBeInTheDocument();
+
+    act(() => {
+      store.dispatch(
+        setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: 'Bonus Decoder' }])
+      );
+    });
+
+    await waitFor(() => expect(mockGetFiles).toHaveBeenCalledWith('init-1', 0, 10));
+    expect(await screen.findAllByTestId('export-refunds-row')).toHaveLength(2);
+  });
+
+  test('does not request export files when loaded initiatives disable the section', async () => {
+    const { store } = renderPage(null);
+    act(() => {
+      store.dispatch(
+        setInitiativeSummaryList([{ initiativeId: 'init-1', initiativeName: 'Altra iniziativa' }])
+      );
+    });
+
+    expect(await screen.findByTestId('home')).toBeInTheDocument();
+    expect(mockGetFiles).not.toHaveBeenCalled();
+  });
+
+  test('does not request export files when the initiative list is empty', async () => {
+    const { store } = renderPage(null);
+    act(() => {
+      store.dispatch(setInitiativeSummaryList([]));
+    });
+
+    expect(await screen.findByTestId('home')).toBeInTheDocument();
+    expect(mockGetFiles).not.toHaveBeenCalled();
   });
 });
 

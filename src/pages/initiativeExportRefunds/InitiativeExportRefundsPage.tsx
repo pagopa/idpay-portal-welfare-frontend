@@ -42,6 +42,8 @@ const InitiativeExportRefundsPage = () => {
   const { id } = useParams<{ id: string }>();
   const initiatives = useAppSelector(initiativeSummarySelector);
   const initiative = initiatives?.find((item) => item.initiativeId === id);
+  const exportRefundsEnabled =
+    initiatives !== undefined && isExportRefundsEnabled(id, initiative?.initiativeName);
   const { setAlert } = useAlert();
   const setLoading = useLoading(LOADING_TASK_EXPORT_REFUNDS);
 
@@ -53,6 +55,10 @@ const InitiativeExportRefundsPage = () => {
   const [refreshToken, setRefreshToken] = useState(0);
 
   useEffect(() => {
+    if (!exportRefundsEnabled) {
+      return;
+    }
+
     // eslint-disable-next-line functional/no-let
     let cancelled = false;
     setLoading(true);
@@ -77,7 +83,7 @@ const InitiativeExportRefundsPage = () => {
       cancelled = true;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, page, pageSize, refreshToken]);
+  }, [id, page, pageSize, refreshToken, exportRefundsEnabled]);
 
   const handleDownload = (file: ExportRefundFile) => {
     setLoading(true);
@@ -113,7 +119,7 @@ const InitiativeExportRefundsPage = () => {
       .finally(() => setLoading(false));
   };
 
-  if (initiatives && !isExportRefundsEnabled(id, initiative?.initiativeName)) {
+  if (initiatives && !exportRefundsEnabled) {
     return <Redirect to={ROUTES.HOME} />;
   }
 

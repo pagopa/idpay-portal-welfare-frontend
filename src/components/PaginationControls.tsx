@@ -1,6 +1,7 @@
-import { Box, FormControl, MenuItem, Select } from '@mui/material';
+import { Box, FormControl, IconButton, MenuItem, Select } from '@mui/material';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   page: number;
@@ -27,6 +28,7 @@ const PaginationControls = ({
   previousTestId,
   nextTestId,
 }: Props) => {
+  const { t } = useTranslation();
   const start = page * pageSize + 1;
   const end = Math.min((page + 1) * pageSize, totalElements);
   const canGoToPreviousPage = page > 0;
@@ -62,24 +64,24 @@ const PaginationControls = ({
         </FormControl>
       </Box>
       <Box>{`${start}–${end} di ${totalElements}`}</Box>
-      <ChevronLeftIcon
+      <IconButton
         {...(previousTestId ? { 'data-testid': previousTestId } : {})}
-        onClick={() => canGoToPreviousPage && onPageChange(page - 1)}
-        sx={{
-          cursor: canGoToPreviousPage ? 'pointer' : 'default',
-          opacity: canGoToPreviousPage ? 1 : 0.3,
-          fontSize: 20,
-        }}
-      />
-      <ChevronRightIcon
+        aria-label={t('components.pagination.previousPage')}
+        disabled={!canGoToPreviousPage}
+        onClick={() => onPageChange(page - 1)}
+        size="small"
+      >
+        <ChevronLeftIcon sx={{ fontSize: 20 }} />
+      </IconButton>
+      <IconButton
         {...(nextTestId ? { 'data-testid': nextTestId } : {})}
-        onClick={() => canGoToNextPage && onPageChange(page + 1)}
-        sx={{
-          cursor: canGoToNextPage ? 'pointer' : 'default',
-          opacity: canGoToNextPage ? 1 : 0.3,
-          fontSize: 20,
-        }}
-      />
+        aria-label={t('components.pagination.nextPage')}
+        disabled={!canGoToNextPage}
+        onClick={() => onPageChange(page + 1)}
+        size="small"
+      >
+        <ChevronRightIcon sx={{ fontSize: 20 }} />
+      </IconButton>
     </Box>
   );
 };

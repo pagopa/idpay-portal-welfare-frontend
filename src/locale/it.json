@@ -19,6 +19,10 @@
     "initiatives": "Iniziative"
   },
   "components": {
+    "pagination": {
+      "previousPage": "Pagina precedente",
+      "nextPage": "Pagina successiva"
+    },
     "wizard": {
       "stepTwo": {
         "form": {
