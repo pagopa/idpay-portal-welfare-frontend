@@ -4,7 +4,7 @@ import { createStore, RootState } from '../../redux/store';
 import { verifyFetchPartyDetailsMockExecution } from '../../services/__mocks__/partyService';
 import { verifyFetchPartyProductsMockExecution } from '../../services/__mocks__/productService';
 import { storageTokenOps } from '@pagopa/selfcare-common-frontend/lib/utils/storage';
-import { testToken } from '../../utils/constants';
+import { testToken } from '../../utils/__mocks__/jwt';
 import withSelectedPartyProducts from '../withSelectedPartyProducts';
 import React, { Fragment } from 'react';
 
@@ -20,7 +20,11 @@ beforeEach(() => {
   fetchPartyDetailsSpy = jest.spyOn(require('../../services/partyService'), 'fetchPartyDetails');
   fetchPartyProductsSpy = jest.spyOn(require('../../services/productService'), 'fetchProducts');
   
-  storageTokenOps.write(testToken); // party with partyId="onboarded"
+  storageTokenOps.write(testToken);
+});
+
+afterEach(() => {
+  storageTokenOps.delete();
 });
 
 const renderApp = async (
@@ -63,8 +67,8 @@ const checkSelectedParty = (state: RootState) => {
 
 const checkMockInvocation = (expectedCallsNumber: number) => {
   expect(fetchPartyDetailsSpy).toBeCalledTimes(expectedCallsNumber);
-  // expect(fetchPartyDetailsSpy).toBeCalledWith(expectedPartyId, undefined);
+  expect(fetchPartyDetailsSpy).toBeCalledWith(expectedPartyId, undefined);
 
   expect(fetchPartyProductsSpy).toBeCalledTimes(expectedCallsNumber);
-  // expect(fetchPartyProductsSpy).toBeCalledWith(expectedPartyId);
+  expect(fetchPartyProductsSpy).toBeCalledWith(expectedPartyId);
 };

@@ -102,6 +102,11 @@ describe('useSelectedParty', () => {
     expect(retrieveSelectedPartyIdConfig()).toBeNull();
   });
 
+  test('retrieveSelectedPartyIdConfig returns null when the token cannot be parsed', () => {
+    mockedParseJwt.mockReturnValue(null);
+    expect(retrieveSelectedPartyIdConfig()).toBeNull();
+  });
+
   test('returns selected party from cache when same partyId is already selected', async () => {
     mockedUseAppSelector.mockReturnValueOnce(selectedParty).mockReturnValueOnce([selectedParty]);
     render(<HookHarness />);
@@ -151,8 +156,8 @@ describe('useSelectedParty', () => {
     );
   });
 
-  test('tracks PARTY_ID_NOT_IN_TOKEN, redirects and rejects when party config is missing', async () => {
-    mockedParseJwt.mockReturnValue({});
+  test.each([{}, null])('redirects and rejects when party config is missing (%p)', async (token) => {
+    mockedParseJwt.mockReturnValue(token);
     mockedUseAppSelector.mockReturnValueOnce(undefined).mockReturnValueOnce(undefined);
     render(<HookHarness />);
 

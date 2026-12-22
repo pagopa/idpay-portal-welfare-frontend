@@ -12,6 +12,8 @@ const mockSetAlert = jest.fn();
 const mockSetLoading = jest.fn();
 const mockGetInitiativeSummary = jest.fn();
 const mockParseJwt = jest.fn();
+const mockIsExportRefundsEnabled = jest.fn();
+const mockIsRevokedTransactionsEnabled = jest.fn();
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: any) => key }),
@@ -40,6 +42,14 @@ jest.mock('../../../hooks/useAlert', () => ({
 
 jest.mock('../../../services/intitativeService', () => ({
   getInitativeSummary: (...args: Array<any>) => mockGetInitiativeSummary(...args),
+}));
+
+jest.mock('../../../config/exportRefunds', () => ({
+  isExportRefundsEnabled: (...args: Array<any>) => mockIsExportRefundsEnabled(...args),
+}));
+
+jest.mock('../../../config/revokedTransactions', () => ({
+  isRevokedTransactionsEnabled: (...args: Array<any>) => mockIsRevokedTransactionsEnabled(...args),
 }));
 
 jest.mock('../../../redux/hooks', () => {
@@ -73,6 +83,8 @@ describe('<SideMenu />', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParseJwt.mockReturnValue({ org_role: 'admin' });
+    mockIsExportRefundsEnabled.mockReturnValue(false);
+    mockIsRevokedTransactionsEnabled.mockReturnValue(false);
     mockedLocation.pathname = `${BASE_ROUTE}/panoramica-iniziativa/fakeIDIniziativa`;
   });
 
@@ -166,6 +178,18 @@ describe('<SideMenu />', () => {
     await waitFor(() => {
       expect(mockGetInitiativeSummary).toHaveBeenCalled();
       expect(mockDispatch).toHaveBeenCalledWith(setInitiativeSummaryList([]));
+      expect(mockSetLoading).toHaveBeenCalledWith(false);
+    });
+  });
+
+  test('shows an alert when fetching the initiative summaries fails', async () => {
+    mockGetInitiativeSummary.mockRejectedValueOnce(new Error('request failed'));
+    renderWithContext(<SideMenu />, createStore());
+
+    await waitFor(() => {
+      expect(mockSetAlert).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'error', isOpen: true })
+      );
       expect(mockSetLoading).toHaveBeenCalledWith(false);
     });
   });
@@ -357,6 +381,113 @@ describe('<SideMenu />', () => {
       })
     );
     expect(history.location.pathname).toContain('/esporta-report-dati-utenti/');
+  });
+
+  test('navigates to ranking, users, and merchant menu entries', async () => {
+    const store = createStore();
+    store.dispatch(setInitiativeSummaryList(mockedSummary));
+    mockedLocation.pathname = `${BASE_ROUTE}/not-found`;
+    const { history } = renderWithContext(<SideMenu />, store);
+
+    const rankingInitiative = mockedSummary.find(
+      (item) => item.initiativeName === 'Test Graduatoria 16/12'
+    )!;
+    const merchantInitiative = mockedSummary.find((item) => item.initiativeName === 'Skin care')!;
+    const rankingHeader = screen.getByRole('button', { name: rankingInitiative.initiativeName });
+    fireEvent.click(rankingHeader);
+    const rankingAccordion = rankingHeader.closest('.MuiAccordion-root') as HTMLElement;
+
+    fireEvent.click(
+      within(rankingAccordion).getByRole('button', { name: 'sideMenu.initiativeRanking.title' })
+    );
+    expect(history.location.pathname).toBe(
+      `${BASE_ROUTE}/graduatoria-iniziativa/${rankingInitiative.initiativeId}`
+    );
+
+    fireEvent.click(
+      within(rankingAccordion).getByRole('button', { name: 'sideMenu.initiativeUsers.title' })
+    );
+    expect(history.location.pathname).toBe(
+      `${BASE_ROUTE}/utenti-iniziativa/${rankingInitiative.initiativeId}`
+    );
+
+    const merchantHeader = screen.getByRole('button', { name: merchantInitiative.initiativeName });
+    fireEvent.click(merchantHeader);
+    const merchantAccordion = merchantHeader.closest('.MuiAccordion-root') as HTMLElement;
+
+    fireEvent.click(
+      within(merchantAccordion).getByRole('button', { name: 'sideMenu.initiativeMerchant.title' })
+    );
+    expect(history.location.pathname).toBe(
+      `${BASE_ROUTE}/esercenti-iniziativa/${merchantInitiative.initiativeId}`
+    );
+  });
+
+  test('navigates to refunds when the refunds menu item is selected from another page', async () => {
+    const store = createStore();
+    store.dispatch(setInitiativeSummaryList(mockedSummary));
+    const initiative = mockedSummary.find(
+      (item) => item.initiativeName === 'Test Graduatoria 16/12'
+    )!;
+    const currentPath = `${BASE_ROUTE}/panoramica-iniziativa/${initiative.initiativeId}`;
+    const history = createMemoryHistory({ initialEntries: [currentPath] });
+    mockedLocation.pathname = currentPath;
+    renderWithContext(<SideMenu />, store, history);
+
+    const header = screen.getByRole('button', { name: initiative.initiativeName });
+    await waitFor(() => expect(header).toHaveAttribute('aria-expanded', 'true'));
+    const accordion = header.closest('.MuiAccordion-root') as HTMLElement;
+
+    fireEvent.click(
+      within(accordion).getByRole('button', { name: 'sideMenu.initiativeRefunds.title' })
+    );
+    expect(history.location.pathname).toBe(
+      `${BASE_ROUTE}/rimborsi-iniziativa/${initiative.initiativeId}`
+    );
+  });
+
+  test('shows and navigates to refund export and revoked transaction entries when enabled', async () => {
+    const store = createStore();
+    store.dispatch(setInitiativeSummaryList(mockedSummary));
+    mockIsExportRefundsEnabled.mockReturnValue(true);
+    mockIsRevokedTransactionsEnabled.mockReturnValue(true);
+    mockedLocation.pathname = `${BASE_ROUTE}/not-found`;
+    const { history } = renderWithContext(<SideMenu />, store);
+
+    const initiative = mockedSummary.find(
+      (item) => item.initiativeName === 'Test Graduatoria 16/12'
+    )!;
+    const header = screen.getByRole('button', { name: initiative.initiativeName });
+    fireEvent.click(header);
+    const accordion = header.closest('.MuiAccordion-root') as HTMLElement;
+    const exportRefundsItem = within(accordion).getByRole('button', {
+      name: 'sideMenu.exportRefunds.title',
+    });
+    const revokedTransactionsItem = within(accordion).getByRole('button', {
+      name: 'pages.initiativeRevokedTransactions.title',
+    });
+
+    expect(mockIsExportRefundsEnabled).toHaveBeenCalledWith(
+      initiative.initiativeId,
+      'admin'
+    );
+    expect(mockIsRevokedTransactionsEnabled).toHaveBeenCalledWith(
+      initiative.initiativeId,
+      initiative.initiativeName
+    );
+
+    fireEvent.click(exportRefundsItem);
+    const exportRefundsPath = `${BASE_ROUTE}/esporta-rimborsi/${initiative.initiativeId}`;
+    expect(history.location.pathname).toBe(exportRefundsPath);
+    expect(exportRefundsItem).toHaveClass('Mui-selected');
+    const replaceSpy = jest.spyOn(history, 'replace');
+    fireEvent.click(exportRefundsItem);
+    expect(replaceSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(revokedTransactionsItem);
+    expect(history.location.pathname).toBe(
+      `${BASE_ROUTE}/transazioni-decadute/${initiative.initiativeId}`
+    );
   });
 
   test('navigates to refunds and keeps the initiative expanded when its header is clicked again', async () => {
