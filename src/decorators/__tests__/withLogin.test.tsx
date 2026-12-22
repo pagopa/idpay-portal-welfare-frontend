@@ -4,7 +4,7 @@ import { storageTokenOps, storageUserOps } from '@pagopa/selfcare-common-fronten
 // import { User } from '@pagopa/selfcare-common-frontend/model/User';
 import { createStore } from '../../redux/store';
 import withLogin from '../withLogin';
-import { testToken } from '../../utils/constants';
+import { testToken } from '../../utils/__mocks__/jwt';
 import React from 'react';
 
 export interface IDPayUser {
@@ -36,6 +36,7 @@ afterAll(() => {
 // clean storage after each test
 afterEach(() => {
   storageUserOps.delete();
+  storageTokenOps.delete();
   mockedLocation.assign.mockReset();
 });
 

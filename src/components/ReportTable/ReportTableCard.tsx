@@ -4,9 +4,6 @@ import {
   Box,
   Card,
   Divider,
-  FormControl,
-  MenuItem,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -17,18 +14,18 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
 import SyncIcon from "@mui/icons-material/Sync";
 import ErrorIcon from "@mui/icons-material/Error";
-import { useLoading } from '@pagopa/selfcare-common-frontend/lib';;
+import { useLoading } from '@pagopa/selfcare-common-frontend/lib';
 import { ReportDtoReportStatusEnum, ReportTypeEnum } from "../../api/generated/merchants/apiClient";
 import { getDownloadReport, getReportList } from "../../services/merchantsService";
 import { LOADING_TASK_INITIATIVE_EXPORT_REPORT } from "../../utils/constants";
 import { downloadCsv } from "../../utils/fileViewer-utils";
 import { useAlert } from "../../hooks/useAlert";
+import { formatDateTime } from "../../utils/formatDateTime";
+import PaginationControls from "../PaginationControls";
 
 type ReportRow = {
   id: string;
@@ -91,21 +88,6 @@ type ReportTableCardProps = {
   isUsers?: boolean;
   reportType?: ReportTypeEnum;
 };
-
-function formatDateTime(value?: string | null): string {
-  if (!value) { return "-"; }
-
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) { return String(value); }
-
-  return d.toLocaleString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function formatPeriod(start?: string | null, end?: string | null): string {
   if (!start && !end) { return "-"; }
@@ -194,9 +176,6 @@ const ReportTableCard = ({ initiativeId, refreshToken, isUsers = false, reportTy
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initiativeId, page, pageSize, t, refreshToken, reportType, isUsers]);
-
-  const start = totalElements === 0 ? 0 : page * pageSize + 1;
-  const end = Math.min((page + 1) * pageSize, totalElements);
 
   const handleDownload = (row: ReportRow) => {
     if (row?.id) {
@@ -402,62 +381,19 @@ const ReportTableCard = ({ initiativeId, refreshToken, isUsers = false, reportTy
       </Card>
 
       {totalElements > 0 && (
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "flex-end",
-            mt: isUsers ? 0 : 2,
-            alignItems: "center",
-            gap: 3,
-            color: "#33485C",
-            fontSize: "14px",
-            fontWeight: 500,
+        <PaginationControls
+          page={page}
+          pageSize={pageSize}
+          totalElements={totalElements}
+          totalPages={totalPages}
+          rowsPerPageLabel={t("pages.initiativeMerchantsRefunds.rowsPerPage")}
+          onPageChange={setPage}
+          onPageSizeChange={(nextPageSize) => {
+            setPageSize(nextPageSize);
+            setPage(0);
           }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <span>{t("pages.initiativeMerchantsRefunds.rowsPerPage")}</span>
-
-            <FormControl size="small">
-              <Select
-                value={pageSize}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  setPageSize(next);
-                  setPage(0);
-                }}
-                sx={{
-                  height: 32,
-                  "& .MuiSelect-select": { paddingY: "3px" },
-                }}
-              >
-                <MenuItem value={10}>10</MenuItem>
-                <MenuItem value={25}>25</MenuItem>
-                <MenuItem value={50}>50</MenuItem>
-                <MenuItem value={100}>100</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-
-          <Box>{`${start}–${end} di ${totalElements}`}</Box>
-
-          <ChevronLeftIcon
-            onClick={() => page > 0 && setPage(page - 1)}
-            sx={{
-              cursor: page > 0 ? "pointer" : "default",
-              opacity: page > 0 ? 1 : 0.3,
-              fontSize: 20,
-            }}
-          />
-
-          <ChevronRightIcon
-            onClick={() => page < totalPages - 1 && setPage(page + 1)}
-            sx={{
-              cursor: page < totalPages - 1 ? "pointer" : "default",
-              opacity: page < totalPages - 1 ? 1 : 0.3,
-              fontSize: 20,
-            }}
-          />
-        </Box>
+          marginTop={isUsers ? 0 : 2}
+        />
       )}
     </>
   );

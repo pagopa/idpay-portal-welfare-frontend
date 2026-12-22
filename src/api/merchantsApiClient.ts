@@ -32,6 +32,8 @@ import {
   UploadFileProcessingRequestData,
   RequestTypeEnum,
   DirectionEnum,
+  DownloadRefundExportResponseDTO,
+  RefundExportListDTO,
 } from './generated/merchants/apiClient';
 import { handleUnauthorizedError } from './swaggerApiClientUtils';
 
@@ -77,6 +79,28 @@ const toSwaggerTransactionDecisionRequest = (
 });
 
 export const merchantsApi = {
+  getRefundExports: async (
+    initiativeId: string,
+    page: number,
+    size: number
+  ): Promise<RefundExportListDTO> =>
+    execute(() =>
+      api.initiatives.getRefundExports({
+        initiativeId,
+        page,
+        size,
+        sort: 'creationDate',
+      })
+    ),
+
+  downloadRefundExportFile: async (
+    initiativeId: string,
+    exportId: string
+  ): Promise<DownloadRefundExportResponseDTO> =>
+    execute(() =>
+      api.initiatives.downloadRefundExportFile({ initiativeId, exportId })
+    ),
+
   getRevokedTransactionsHistory: (initiativeId: string, page: number, size: number) =>
     execute(() => api.initiatives.getFileProcessingRequests({
       initiativeId, page, size, requestType: RequestTypeEnum.TRANSACTIONS_REVOKE,

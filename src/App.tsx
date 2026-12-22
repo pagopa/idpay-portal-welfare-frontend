@@ -37,6 +37,7 @@ import InitiativeRefundsTransactions from './pages/initiativeRefundsMerchants/pa
 import { AlertProvider } from './contexts/AlertContext';
 import InitiativeExportReportPage from './pages/initiativeExportReport/InitiativeExportReportPage';
 import InitiativeExportReportUsersPage from './pages/initiativeExportReportUsers/initiativeExportReportUsersPage';
+import InitiativeExportRefundsPage from './pages/initiativeExportRefunds/InitiativeExportRefundsPage';
 
 import InitiativeRevokedTransactionsPage from './pages/initiativeRevokedTransactions/InitiativeRevokedTransactionsPage';
 
@@ -47,7 +48,7 @@ const SecuredRoutes = withLogin(
     const location = useLocation();
     const { isTOSAccepted, acceptTOS, firstAcceptance } = useTCAgreement();
 
-    // TODO implement tos 
+    // TODO implement tos
 
     if (
       isTOSAccepted === false &&
@@ -106,6 +107,9 @@ const SecuredRoutes = withLogin(
             </Route>
             <Route path={routes.INITIATIVE_EXPORT_REPORT_USERS} exact={true}>
               <InitiativeExportReportUsersPage />
+            </Route>
+            <Route path={routes.INITIATIVE_EXPORT_REFUNDS} exact={true}>
+              <InitiativeExportRefundsPage key={location.pathname} />
             </Route>
             <Route path={routes.INITIATIVE_REFUNDS_OUTCOME} exact={true}>
               <InitiativeRefundsOutcome />
